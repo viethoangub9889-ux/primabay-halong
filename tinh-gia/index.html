@@ -205,6 +205,7 @@ tr.ded td{color:#9aa7a4}
 <script src="../tinh-gia/calc.js"></script>
 <script src="../tinh-gia/team.js"></script>
 <script src="../tinh-gia/quote-img.js"></script>
+<script src="../tinh-gia/rent-img.js"></script>
 <script>
 {
 const F=PB_FMT, T=PB_TEAM, $=s=>document.querySelector(s);
@@ -350,8 +351,11 @@ function inv(u){const el=$('#inv'),v=INV,price=u.p,loan=price*v.loan/100,own=pri
    <div><label class="f" for="iv-loan">Vay (% giá)</label><input type="number" id="iv-loan" value="${v.loan}" min="0" max="70"></div>
    <div><label class="f" for="iv-rate">Lãi vay (%/năm)</label><input type="number" id="iv-rate" value="${v.rate}" step="0.1"></div></div>
   <div class="row" style="margin-top:10px">${[50,58,65,72].map(o=>`<button type="button" class="chip" data-o="${o}" aria-pressed="${v.occ===o}">${o}%</button>`).join('')}<span style="font-size:12px;color:var(--mute)">Chi phí vận hành ${v.op}% doanh thu</span></div>
-  <div class="kv"><div><span>Vốn tự có</span><b>${F.ty(own)}</b></div><div><span>Doanh thu/năm</span><b>${F.tr(rev)}</b></div><div><span>Sau vận hành/năm</span><b>${F.tr(netop)}</b></div><div><span>Lãi vay/năm</span><b>${F.tr(interest)}</b></div><div><span>Dòng tiền ròng/năm</span><b style="color:${cash>=0?'var(--ok)':'#b3261e'}">${F.tr(cash)}</b></div><div><span>Lợi suất trên giá</span><b>${(netop/price*100).toFixed(1)}%/năm</b></div></div>
+  <div class="kv"><div><span>Vốn tự có</span><b>${PB_RENT.money(own)}</b><small style="display:block;font-size:12px;color:var(--mute)">${F.vnd(own)} đ</small></div><div><span>Doanh thu/năm</span><b>${PB_RENT.money(rev)}</b></div><div><span>Sau vận hành/năm</span><b>${PB_RENT.money(netop)}</b></div><div><span>Lãi vay/năm</span><b>${PB_RENT.money(interest)}</b></div><div><span>Dòng tiền ròng/năm</span><b style="color:${cash>=0?'var(--ok)':'#b3261e'}">${PB_RENT.money(cash)}</b><small style="display:block;font-size:12px;color:var(--mute)">≈ ${PB_RENT.money(cash/12)}/tháng</small></div><div><span>Lợi suất trên giá</span><b>${(netop/price*100).toFixed(1)}%/năm</b></div></div>
+  <div class="acts" style="margin-top:12px"><button type="button" class="btn b-gold" id="ivImg" style="flex:1 1 100%">📷 Lưu ảnh bài toán cho thuê gửi khách</button><button type="button" class="btn b-teal" id="ivCp">Sao chép bài toán</button></div>
   <div class="warn">Giả định minh họa, không phải cam kết lợi nhuận của CĐT.</div>`;
+  $('#ivImg').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Đang tạo ảnh…';try{await PB_RENT.save(u,INV,T[ME]||T.hoang,toast)}finally{b.disabled=false;b.textContent='📷 Lưu ảnh bài toán cho thuê gửi khách'}};
+  $('#ivCp').onclick=()=>copy(PB_RENT.text(u,INV,T[ME]||T.hoang),'Đã chép bài toán cho thuê, dán vào Zalo cho khách');
   [['rent','iv-rent'],['occ','iv-occ'],['loan','iv-loan'],['rate','iv-rate']].forEach(([k,id])=>$('#'+id).onchange=e=>{INV[k]=+e.target.value||0;inv(u)});
   el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{INV.occ=+b.dataset.o;inv(u)});
 }
