@@ -136,6 +136,7 @@ tr.ded td{color:#9aa7a4}
 .sec>h3{font-size:16px;margin-bottom:8px}
 @media(max-width:900px){.meths{grid-template-columns:repeat(2,minmax(0,1fr))}.list{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.cheap{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.list{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}.inv .kv{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr 1fr}header h1{font-size:22px}.unit-hd .p{text-align:left}}
+.ftog{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-align:left}.ftog .fsum{flex:1;font-weight:400;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ftog .car{transition:transform .2s}.ftog[aria-expanded="true"] .car{transform:rotate(180deg)}
 </style>
 </head>
 <body>
@@ -165,10 +166,13 @@ tr.ded td{color:#9aa7a4}
         <div><label class="f" for="q">Tìm mã căn</label><input type="search" id="q" placeholder="VD: M2-12A-25, P1-15"></div>
         <div><label class="f" for="sort">Sắp xếp</label><select id="sort"><option value="p">Giá thấp → cao</option><option value="-p">Giá cao → thấp</option><option value="c">Theo mã căn</option><option value="a">Diện tích nhỏ → lớn</option></select></div>
       </div>
+      <button type="button" class="ftog" id="ftog" aria-expanded="false"><span>Bộ lọc</span><span class="fsum" id="fsum"></span><span class="car">▾</span></button>
+      <div id="fWrap" hidden>
       <div class="row" style="margin-top:12px" id="fX" hidden></div>
       <div class="row" style="margin-top:8px" id="fKind"></div>
       <div class="row" style="margin-top:8px" id="fTower"></div>
       <div class="row" style="margin-top:8px" id="fView"></div>
+      </div>
     </div>
     <div class="cheap" id="cheap"></div>
     <div class="m" id="count" style="color:var(--mute);font-size:13px"></div>
@@ -235,7 +239,10 @@ function kpis(){const s=U.filter(u=>u.k==='Studio');const min=k=>Math.min(...U.f
 function chips(el,key,opts){el.innerHTML=opts.map(([v,l])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${st[key]===v}">${l}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st[key]=b.dataset.v;st.n=60;filters();renderList()}}
 function cnt(o){return U.filter(u=>(!st.x||u.x)&&(!o.k||u.k===o.k)&&(!o.t||u.t===o.t)&&(!o.v||u.v===o.v)).length}
-function filters(){
+function fsum(){const a=[st.x?'★ Độc quyền':'',st.k,st.t?'Tòa '+st.t:'',st.v].filter(Boolean);$('#fsum').textContent=a.length?a.join(' · '):'Tất cả căn';$('#ftog').classList.toggle('on',a.length>0)}
+$('#ftog').onclick=()=>{const w=$('#fWrap'),o=w.hidden;w.hidden=!o;$('#ftog').setAttribute('aria-expanded',o);try{localStorage.setItem('pb_fopen',o?'1':'')}catch(e){}};
+try{if(localStorage.getItem('pb_fopen')){$('#fWrap').hidden=false;$('#ftog').setAttribute('aria-expanded','true')}}catch(e){}
+function filters(){setTimeout(fsum,0);
   if(U.some(u=>u.x)){$('#fX').hidden=false;chips($('#fX'),'x',[['','Toàn bộ giỏ hàng'],['1','★ Quỹ độc quyền · '+U.filter(u=>u.x).length]])}
   const c=(over)=>cnt(Object.assign({k:st.k,t:st.t,v:st.v},over));
   chips($('#fKind'),'k',[['','Tất cả loại · '+c({k:''})],...KINDS.map(k=>[k,k+' · '+c({k})])]);
