@@ -195,7 +195,7 @@ html.xmas .hero .in{position:relative;z-index:2}
 #xmMusic{position:fixed;right:14px;bottom:84px;z-index:31;width:48px;height:48px;border-radius:50%;border:1px solid rgba(233,211,166,.7);background:rgba(18,59,59,.88);color:#f3dfb2;font-size:20px;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 html.xmas #xmMusic{display:flex}#xmMusic.on{background:rgba(160,30,35,.9)}
 #xmMusic span{position:absolute;right:56px;white-space:nowrap;font-size:12px;background:rgba(0,0,0,.6);color:#fff;padding:4px 8px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none}#xmMusic.hint span{opacity:1}
-.xm-deco{display:none}html.xmas .xm-deco{display:block;position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:1}
+.xm-deco{display:none}html.xmas .xm-deco{display:block;position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:3}
 .xm-hang{position:absolute;top:60px;width:2px;background:linear-gradient(#d9b36a,#a9864a);transform-origin:top center;animation:xmsway 4s ease-in-out infinite alternate}
 .xm-hang svg{position:absolute;bottom:-4px;left:50%;transform:translate(-50%,100%);filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 @keyframes xmsway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
@@ -525,7 +525,7 @@ else{const c=document.getElementById("xmSnow");if(c)c.remove()}}</script>
 const hero=document.getElementById("top"),sl=document.getElementById("xmSleigh"),tc=document.getElementById("xmTrail");
 if(hero&&sl&&tc){const tx=tc.getContext("2d");let W,H,P=[];const dpr=Math.min(devicePixelRatio||1,2);
 const size=()=>{W=hero.clientWidth;H=hero.clientHeight;tc.width=W*dpr;tc.height=H*dpr;tx.setTransform(dpr,0,0,dpr,0,0)};size();addEventListener("resize",size);
-const pt=t=>{const sw=sl.offsetWidth,x0=-sw,x3=W+sw,y0=H*.45,y1=H*.08,y2=H*.12,y3=H*.5,u=1-t;
+const pt=t=>{const sw=sl.offsetWidth,x0=-sw,x3=W+sw,mb=W<=720,y0=mb?230:H*.45,y1=mb?40:H*.08,y2=mb?60:H*.12,y3=mb?220:H*.5,u=1-t;
  const x=u*u*u*x0+3*u*u*t*(W*.3)+3*u*t*t*(W*.7)+t*t*t*x3,y=u*u*u*y0+3*u*u*t*y1+3*u*t*t*y2+t*t*t*y3;return[x,y]};
 let start=0,dur=7000,active=false;
 const fly=()=>{active=true;start=performance.now();sl.style.opacity=1;requestAnimationFrame(step)};
