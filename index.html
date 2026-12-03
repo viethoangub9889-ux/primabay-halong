@@ -200,10 +200,10 @@ html.xmas #xmMusic{display:flex}#xmMusic.on{background:rgba(160,30,35,.9)}
 .xm-hang svg{position:absolute;bottom:-4px;left:50%;transform:translate(-50%,100%);filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 @keyframes xmsway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 .xm-cluster{position:absolute;right:5%;bottom:222px;width:270px;height:auto;filter:drop-shadow(0 10px 20px rgba(0,0,0,.4))}
-.xm-bells{position:absolute;left:calc(max(5vw,16px) + 36px);top:64px;width:66px;transform:rotate(-8deg);filter:drop-shadow(0 6px 12px rgba(0,0,0,.35));animation:xmring 3s ease-in-out infinite}
-@keyframes xmring{0%,80%,100%{transform:rotate(-8deg)}85%{transform:rotate(4deg)}90%{transform:rotate(-14deg)}95%{transform:rotate(2deg)}}
+.xm-bells{position:absolute;left:calc(max(5vw,16px) + 28px);top:60px;width:84px;height:auto;transform-origin:50% 10%;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35));animation:xmring 3s ease-in-out infinite}
+@keyframes xmring{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(7deg)}90%{transform:rotate(-6deg)}95%{transform:rotate(3deg)}}
 @media(max-width:900px){.xm-cluster{width:150px;right:3%;bottom:auto;top:110px;opacity:.95}.xm-hang:nth-child(n+3){display:none}.xm-hang{top:56px}}
-@media(max-width:720px){.xm-cluster,.xm-hang{display:none}.xm-bells{width:44px;top:46px;left:calc(max(5vw,16px) + 30px)}}
+@media(max-width:720px){.xm-cluster,.xm-hang{display:none}.xm-bells{width:60px;top:44px;left:calc(max(5vw,16px) + 22px)}}
 @media(prefers-reduced-motion:reduce){.xm-hang,.xm-bells{animation:none}}
 #xmSleigh{position:absolute;left:0;top:0;width:230px;height:69px;opacity:0;filter:drop-shadow(0 0 6px rgba(255,220,150,.75));will-change:transform}
 #xmTrail{position:absolute;top:0;left:0;width:100%;height:100%}
@@ -246,13 +246,7 @@ html.xmas #xmMusic{display:flex}#xmMusic.on{background:rgba(160,30,35,.9)}
 <linearGradient id="gRib" x1="0" x2="1"><stop offset="0" stop-color="#a77a2a"/><stop offset=".5" stop-color="#ffe7a6"/><stop offset="1" stop-color="#a77a2a"/></linearGradient>
 <radialGradient id="gGlow"><stop offset="0" stop-color="#fff6c8"/><stop offset=".4" stop-color="#ffd76a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient>
 </defs></svg>
-<svg class="xm-bells" viewBox="0 0 130 120" aria-hidden="true">
-<path d="M65 10 C50 4 36 8 32 18" stroke="#1f6a4f" stroke-width="4" fill="none"/>
-<g transform="rotate(-14 40 56)"><path d="M40 22 C22 22 20 42 20 56 L13 70 L67 70 L60 56 C60 42 58 22 40 22Z" fill="url(#gBell)"/><ellipse cx="40" cy="70" rx="27" ry="5" fill="#8a6420"/><circle cx="40" cy="78" r="6.5" fill="url(#gG)"/><ellipse cx="31" cy="40" rx="5" ry="12" fill="#fff" opacity=".5"/></g>
-<g transform="rotate(14 90 56)"><path d="M90 22 C72 22 70 42 70 56 L63 70 L117 70 L110 56 C110 42 108 22 90 22Z" fill="url(#gBell)"/><ellipse cx="90" cy="70" rx="27" ry="5" fill="#8a6420"/><circle cx="90" cy="78" r="6.5" fill="url(#gG)"/><ellipse cx="81" cy="40" rx="5" ry="12" fill="#fff" opacity=".5"/></g>
-<ellipse cx="48" cy="12" rx="11" ry="6" fill="#1f8a55" transform="rotate(-28 48 12)"/><ellipse cx="82" cy="12" rx="11" ry="6" fill="#17733f" transform="rotate(28 82 12)"/>
-<path d="M54 18 C42 2 26 8 32 18 C38 26 52 20 65 16 C78 20 92 26 98 18 C104 8 88 2 76 18" fill="url(#gR)"/><circle cx="65" cy="17" r="8" fill="url(#gR)"/><ellipse cx="62" cy="14" rx="2.5" ry="3" fill="#fff" opacity=".6"/>
-<circle cx="56" cy="8" r="4" fill="url(#gR)"/><circle cx="64" cy="5" r="4" fill="url(#gR)"/></svg>
+<img class="xm-bells" src="img/xmas-bells.webp" alt="" aria-hidden="true" width="300" height="238">
 </div>
   <img class="bgimg" src="img/pb-img-07_1_pb_birdview_tu_hqv.webp" alt="Phối cảnh Prima Bay bên vịnh Hạ Long lúc bình minh">
   <div class="in">
