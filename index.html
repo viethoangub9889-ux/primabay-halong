@@ -179,6 +179,13 @@ dialog::backdrop{background:rgba(6,25,24,.6)}
 .qbox img{width:100%;border-radius:12px;display:block;margin:12px 0}.qbox h3{font-size:26px;margin:0 40px 4px 0}.qinfo{color:var(--mute);font-size:14px}.qm{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}.qm td{padding:10px 6px;border-top:1px solid var(--line)}.qm td:last-child{text-align:right;font-weight:600;white-space:nowrap}.qm small{display:block;color:var(--mute);font-size:12px;font-weight:400}.qchk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px}.qbtn{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 @media(max-width:720px){.qgrid{grid-template-columns:1fr 1fr;gap:8px}.qc{padding:12px}.qc b{font-size:16px}.qc .pr{font-size:15px}}
 .cmg{display:flex;gap:8px;overflow-x:auto;padding:8px 0;scroll-snap-type:x mandatory}.cmg img{flex:0 0 46%;height:120px;object-fit:cover;border-radius:10px;scroll-snap-align:start}
+.xm-pill{display:none;align-self:flex-start;margin-bottom:14px;padding:7px 14px;border-radius:99px;background:rgba(160,30,35,.82);border:1px solid rgba(233,211,166,.6);color:#fff3dc;font-size:13px;letter-spacing:.02em;backdrop-filter:blur(4px)}
+html.xmas .xm-pill{display:inline-block}
+#xmSnow{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1}
+html.xmas .hero .in{position:relative;z-index:2}
+#xmMusic{position:fixed;left:14px;bottom:84px;z-index:31;width:48px;height:48px;border-radius:50%;border:1px solid rgba(233,211,166,.7);background:rgba(18,59,59,.88);color:#f3dfb2;font-size:20px;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+html.xmas #xmMusic{display:flex}#xmMusic.on{background:rgba(160,30,35,.9)}
+#xmMusic span{position:absolute;left:56px;white-space:nowrap;font-size:12px;background:rgba(0,0,0,.6);color:#fff;padding:4px 8px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none}#xmMusic.hint span{opacity:1}
 </style>
 </head>
 <body>
@@ -189,8 +196,10 @@ dialog::backdrop{background:rgba(6,25,24,.6)}
 </nav>
 
 <header class="hero" id="top">
+  <canvas id="xmSnow" aria-hidden="true"></canvas>
   <img class="bgimg" src="img/pb-img-07_1_pb_birdview_tu_hqv.webp" alt="Phối cảnh Prima Bay bên vịnh Hạ Long lúc bình minh">
   <div class="in">
+    <div class="xm-pill">✦ Mùa lễ hội 2026 · Prima Bay chúc Quý khách Giáng sinh an lành</div>
     <div class="kick">Căn hộ nghỉ dưỡng · Halong Marina, Bãi Cháy</div>
     <h1>Prima Bay, sống phong cách Ý <em>bên vịnh di sản</em></h1>
     <p class="sub">Cửa ngõ Bán đảo 1 Halong Marina, tầm nhìn 270° ôm trọn vịnh Hạ Long, hồ nhạc nước và bến du thuyền.</p>
@@ -443,5 +452,22 @@ if(!red)document.querySelectorAll('.stats b').forEach(b=>{const n=+b.dataset.n,d
 </script>
 <script>{const d=document.querySelector(".dock"),h=document.querySelector(".hero");if(d&&h){const f=()=>d.classList.toggle("dock-hide",scrollY<h.offsetHeight-innerHeight*0.6);addEventListener("scroll",f,{passive:true});addEventListener("resize",f);f()}}</script>
 <script>{const T="Prima Bay Hạ Long",X="Prima Bay Hạ Long: tháp đôi P & M 30 tầng ở cửa ngõ Bán đảo 1 Halong Marina, kế bên hồ nhạc nước Halo Bay Show. Xem tổng quan, loại căn, 360° và bảng tính giá:";const toast=m=>{let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";document.body.appendChild(t)}t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2600)};document.querySelectorAll(".js-share").forEach(b=>b.addEventListener("click",async()=>{const u=location.origin+location.pathname+location.search;if(navigator.share){try{await navigator.share({title:T,text:X,url:u});return}catch(e){if(e.name==="AbortError")return}}try{await navigator.clipboard.writeText(X+" "+u);toast("Đã sao chép link dự án, dán vào Zalo để gửi khách")}catch(e){prompt("Sao chép link này:",u)}}))}</script>
+<button type="button" id="xmMusic" aria-label="Bật nhạc nền">♪<span>Bật nhạc piano Giáng sinh</span></button>
+<script>{const q=new URLSearchParams(location.search).get("theme"),d=new Date(),m=d.getMonth()+1;
+const on=q==="xmas"||(q!=="off"&&m===12);
+if(on){document.documentElement.classList.add("xmas");
+ const btn=document.getElementById("xmMusic");let au=null;
+ btn.onclick=()=>{if(!au){au=new Audio("video/xmas.m4a");au.loop=true;au.volume=.35}
+  if(au.paused){au.play().then(()=>{btn.classList.add("on");btn.setAttribute("aria-label","Tắt nhạc nền")}).catch(()=>{})}else{au.pause();btn.classList.remove("on");btn.setAttribute("aria-label","Bật nhạc nền")}};
+ setTimeout(()=>{btn.classList.add("hint");setTimeout(()=>btn.classList.remove("hint"),3500)},2500);
+ const weak=matchMedia("(prefers-reduced-motion: reduce)").matches||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2)||(navigator.deviceMemory&&navigator.deviceMemory<=2);
+ const cv=document.getElementById("xmSnow");
+ if(!weak&&cv&&cv.getContext){const x=cv.getContext("2d"),hero=cv.parentElement;let W=0,H=0,F=[],run=true,vis=true;const dpr=Math.min(devicePixelRatio||1,2);
+  const size=()=>{W=hero.clientWidth;H=hero.clientHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);const n=Math.round(Math.min(70,W*H/16000));F=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.2+.8,s:Math.random()*.5+.25,w:Math.random()*Math.PI*2,o:Math.random()*.5+.35}))};
+  const tick=()=>{if(!vis){run=false;return}x.clearRect(0,0,W,H);for(const f of F){f.y+=f.s;f.w+=.012;f.x+=Math.sin(f.w)*.35;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}x.beginPath();x.arc(f.x,f.y,f.r,0,6.283);x.fillStyle="rgba(255,255,255,"+f.o+")";x.fill()}requestAnimationFrame(tick)};
+  size();addEventListener("resize",size);
+  if("IntersectionObserver"in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting;if(vis&&!run){run=true;tick()}}).observe(hero);
+  tick()}else if(cv)cv.remove()}
+else{const c=document.getElementById("xmSnow");if(c)c.remove()}}</script>
 </body>
 </html>
