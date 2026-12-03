@@ -9,7 +9,8 @@ window.PB_TEAM={
   linh:{name:'Linh Lê',phone:'0936994345',img:'../img/linh-le.webp',h:'3d66ef41690737593f9dd9f55d0901facf9220d1619306fea724d86e77b6c5a9'},
   cuc:{name:'Kim Cúc',phone:'0793386930',img:'../img/kim-cuc.webp',h:'13729c14cfd5c75b25f830df5bb26a06e6cd6306cfbeb9ff44d1ac209cff653c'},
   thuy:{name:'Minh Thuý',phone:'0338652529',h:'a3d0ea7702b8e174dcd45f1754d8a4c010c16dece0bb53cb3d300b8dc536abd7'},
-  thao:{name:'Phạm Phương Thảo',phone:'0796350292',img:'../img/thao.webp',h:'d45968fcd1889d2d0168eb7ddffc0403d70065846b4e098f0e0cda35b967034c'}
+  thao:{name:'Phạm Phương Thảo',phone:'0796350292',img:'../img/thao.webp',h:'d45968fcd1889d2d0168eb7ddffc0403d70065846b4e098f0e0cda35b967034c'},
+  hai:{name:'Nguyễn Hồng Hải',phone:'0981463168',img:'../img/hai.webp',h:'efae93133df877842f92f8879b1ed0713d9b25f7c581041f8c03dcebccedfca8'}
 };
 window.PB_FMT={
   vnd:n=>Math.round(n).toLocaleString('vi-VN'),
