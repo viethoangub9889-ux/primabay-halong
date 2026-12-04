@@ -82,16 +82,16 @@ async function render(u,p,rows,adv){
   x.fillStyle='#9fb7b3';x.font=`400 19px ${FONT}`;wrap(x,'Phiếu tạm tính theo chính sách bán hàng hiện hành của CĐT, mang tính tham khảo; giá trị chính thức theo HĐMB.',IW).forEach((t,i,a)=>x.fillText(t,P,H-26-(a.length-1-i)*26));
   return cv;
 }
-async function save(u,p,rows,adv,toast){
+async function save(u,p,rows,adv,toast,msg){
   const cv=await render(u,p,rows,adv);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
   const name=`bao-gia-${u.c}-${p.m.id}.png`;
   const file=new File([blob],name,{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[file]})&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){
-    try{await navigator.share({files:[file],title:'Báo giá căn '+u.c});return}catch(e){if(e.name==='AbortError')return}
+    try{await navigator.share(msg?{files:[file],title:'Báo giá căn '+u.c,text:msg}:{files:[file],title:'Báo giá căn '+u.c});msg&&toast&&toast('Tin nhắn đã chép sẵn, dán vào Zalo nếu chưa hiện');return}catch(e){if(e.name==='AbortError')return}
   }
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast&&toast('Đã lưu ảnh '+name+', gửi qua Zalo cho khách');
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast&&toast('Đã lưu ảnh '+name+(msg?' và chép sẵn tin nhắn, dán vào Zalo cùng ảnh':', gửi qua Zalo cho khách'));
 }
 window.PB_IMG={render,save};
 })();
