@@ -211,6 +211,7 @@ html.xmas #xmMusic{display:flex}#xmMusic.on{background:rgba(160,30,35,.9)}
 .xm-lights circle{animation:xmtw 2.4s ease-in-out infinite alternate}.xm-lights circle:nth-child(2n){animation-delay:1.2s}@keyframes xmtw{from{opacity:.65}to{opacity:1}}
 
 .hmap{display:block;margin-top:22px;border-radius:18px;overflow:hidden;line-height:0}.hmap img{width:100%;height:auto;display:block}
+.hlb{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:rgba(10,10,12,.96);display:none}.hlb.on{display:block}.hlb .sc{position:absolute;top:0;right:0;bottom:0;left:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:center}.hlb .sc img{height:min(100dvh,1449px);width:auto;max-width:none;flex:none;display:block;margin:auto}.hlb .x{width:auto;height:auto;position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:2;border:0;border-radius:999px;background:#fff;color:#111;font:600 15px/1 system-ui,sans-serif;padding:12px 18px;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.4)}.hlb .tip{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font:13px system-ui,sans-serif;padding:8px 14px;border-radius:999px;white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body>
@@ -318,8 +319,8 @@ html.xmas #xmMusic{display:flex}#xmMusic.on{background:rgba(160,30,35,.9)}
   <div class="wrap">
     <div class="rv"><div class="kick">Bản đồ Halong Marina</div><h2>Prima Bay giữa khu đô thị vịnh biển</h2>
     <p class="lead">Toàn cảnh KĐT Halong Marina: Prima Bay, Aria Bay, hồ nhạc nước Halo Bay Show, bến du thuyền, InterContinental, Lotte Mart, trường quốc tế SIS và các dự án lân cận.</p></div>
-    <a class="hmap rv" href="img/map-halong-marina.webp" target="_blank" rel="noopener"><img src="img/map-halong-marina.webp" width="2576" height="1449" alt="Bản đồ phối cảnh Khu đô thị vịnh biển Halong Marina với vị trí Prima Bay, Aria Bay và các tiện ích" loading="lazy"></a>
-    <p class="note">Chạm vào ảnh để xem phóng to. Phối cảnh minh họa Halong Marina.</p>
+    <a class="hmap rv" href="img/map-halong-marina.webp"><img src="img/map-halong-marina.webp" width="2576" height="1449" alt="Bản đồ phối cảnh Khu đô thị vịnh biển Halong Marina với vị trí Prima Bay, Aria Bay và các tiện ích" loading="lazy"></a>
+    <p class="note">Chạm vào ảnh để xem phóng to, bấm Đóng để quay lại. Phối cảnh minh họa Halong Marina.</p>
   </div>
 </section>
 
@@ -570,5 +571,7 @@ function snow(){if(!S||!document.documentElement.classList.contains("xmas"))retu
  S.setAttribute("width",W+2*pad);S.setAttribute("height",H+2*pad);S.setAttribute("viewBox",`0 0 ${W+2*pad} ${H+2*pad}`);
  S.innerHTML=`<defs><linearGradient id="gSnowC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f3f7fb"/><stop offset="1" stop-color="#d4dfea"/></linearGradient></defs><path d="${d}" fill="url(#gSnowC)"/>`+sp}
 snow();addEventListener("resize",snow);document.fonts&&document.fonts.ready.then(snow)}</script>
+<div class="hlb" id="hlb" role="dialog" aria-label="Bản đồ Halong Marina"><div class="sc"><img alt="Bản đồ Halong Marina phóng to"></div><button class="x" type="button">✕ Đóng</button><div class="tip">Vuốt ngang để xem toàn bộ bản đồ</div></div>
+<script>{const L=document.getElementById("hlb"),I=L.querySelector("img"),S=L.querySelector(".sc");let open=false;const close=()=>{if(!open)return;open=false;L.classList.remove("on");document.body.style.overflow=""};document.querySelectorAll(".hmap").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();I.src=a.getAttribute("href");L.classList.add("on");document.body.style.overflow="hidden";open=true;history.pushState({hlb:1},"");const c=()=>{S.scrollLeft=(S.scrollWidth-S.clientWidth)/2};I.complete?c():I.onload=c}));L.querySelector(".x").onclick=()=>{if(open)history.back()};addEventListener("popstate",close);addEventListener("keydown",e=>{if(e.key==="Escape"&&open)history.back()})}</script>
 </body>
 </html>
