@@ -330,7 +330,7 @@ function calc(){
 }
 const PLAN={M:'plan_M_typical',P:'plan_P_typical'};
 function locHtml(u){const L=u.loc;const plan=u.t==='P'&&u.f==='05'?'plan_P_floor5':PLAN[u.t];
- return `<div class="loc">${u.x&&!u.ni?`<figure><a href="../img/quy/${u.c.toLowerCase()}.webp" target="_blank" rel="noopener"><img src="../img/quy/${u.c.toLowerCase()}.webp" alt="Chỉ căn ${u.c}"></a><figcaption>Ảnh chỉ căn ${u.c} (quỹ độc quyền). Bấm để phóng to, nhấn giữ để lưu gửi khách.</figcaption></figure>`:''}${L?`<figure><div class="pin"><img src="../img/chican/${L[2]}.webp" alt="Vị trí căn ${u.c} trên phối cảnh"><i class="dot" style="left:${L[0]*100}%;top:${L[1]*100}%"></i></div><figcaption>Chấm đỏ: vị trí tương đối của căn ${u.c} (tầng ${u.f}) trên phối cảnh.</figcaption></figure>`:''}
+ return `<div class="loc">${u.x&&!u.ni?`<figure><a href="../img/quy/${u.c.toLowerCase()}.webp" target="_blank" rel="noopener"><img src="../img/quy/${u.c.toLowerCase()}.webp" alt="Chỉ căn ${u.c}"></a><figcaption>Ảnh chỉ căn ${u.c} (quỹ độc quyền). Bấm để phóng to.</figcaption><div class="acts" style="margin-top:8px"><button type="button" class="btn b-gold" data-ci="${u.c}" data-cm="save">📷 Lưu ảnh chỉ căn</button><button type="button" class="btn b-zalo" data-ci="${u.c}" data-cm="zalo">Gửi Zalo cho khách</button></div></figure>`:''}${L?`<figure><div class="pin"><img src="../img/chican/${L[2]}.webp" alt="Vị trí căn ${u.c} trên phối cảnh"><i class="dot" style="left:${L[0]*100}%;top:${L[1]*100}%"></i></div><figcaption>Chấm đỏ: vị trí tương đối của căn ${u.c} (tầng ${u.f}) trên phối cảnh.</figcaption></figure>`:''}
  <figure><a href="../img/chican/${plan}.webp" target="_blank" rel="noopener"><img src="../img/chican/${plan}.webp" alt="Mặt bằng tòa ${u.t}" loading="lazy"></a><figcaption>Mặt bằng ${u.t==='P'&&u.f==='05'?'tầng 5':'tầng điển hình'} tòa ${u.t}: tìm nhãn ${u.c.replace(/-\w+-/,'-'+(u.t==='P'&&u.f==='05'?'05':'xx')+'-')} trên mặt bằng. Bấm để phóng to.</figcaption></figure></div>`}
 const VIDS={studio:['Studio','../video/can-mau-studio.mp4','../video/can-mau-studio.jpg','52 giây'],'2pn':['2 phòng ngủ','../video/can-mau-2pn.mp4','../video/can-mau-2pn.jpg','25 giây']};
 const vidKey=k=>k==='2PN'?'2pn':(k==='Studio'||k==='Studio+')?'studio':null;
@@ -339,6 +339,15 @@ async function saveVid(key,btn){const v=VIDS[key];const old=btn.textContent;btn.
   if(navigator.canShare&&navigator.canShare({files:[file]})&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({files:[file],title:'Video căn mẫu '+v[0]+' Prima Bay'})}catch(e){}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Đã lưu video '+name)}}
  catch(e){toast('Không tải được video, thử lại')}finally{btn.disabled=false;btn.textContent=old}}
+async function ciBlob(c){const im=new Image();im.src='../img/quy/'+c.toLowerCase()+'.webp';await im.decode();const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);return [cv,await new Promise(r=>cv.toBlob(r,'image/jpeg',.92))]}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ci]');if(!b)return;const c=b.dataset.ci,mode=b.dataset.cm,old=b.textContent;b.disabled=true;b.textContent='Đang chuẩn bị ảnh…';
+ try{const [cv,blob]=await ciBlob(c);const name='chi-can-'+c+'.jpg';const file=new File([blob],name,{type:'image/jpeg'});
+  const mob=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  if(mob&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Chỉ căn '+c+' Prima Bay'})}catch(err){}if(mode==='zalo')toast('Chọn Zalo trong bảng chia sẻ để gửi khách');return}
+  if(mode==='zalo'&&navigator.clipboard&&window.ClipboardItem){try{const png=await new Promise(r=>cv.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);window.open('https://chat.zalo.me/','_blank','noopener');toast('Đã chép ảnh chỉ căn, mở Zalo rồi dán (Ctrl+V) vào khung chat');return}catch(err){}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  if(mode==='zalo'){window.open('https://chat.zalo.me/','_blank','noopener');toast('Đã lưu ảnh '+name+', kéo ảnh vào khung chat Zalo để gửi')}else toast('Đã lưu ảnh '+name)}
+ catch(err){toast('Không tạo được ảnh, thử lại')}finally{b.disabled=false;b.textContent=old}});
 function vidHtml(u){const k=vidKey(u.k);if(!k)return '';const v=VIDS[k];
  return `<div class="panel sec"><h3 style="font-size:16px">Video căn hộ mẫu ${v[0]}</h3><div class="vid"><video src="${v[1]}" poster="${v[2]}" controls playsinline preload="none"></video>
   <div><div style="font-size:14px;color:var(--mute)">Video thực tế căn mẫu ${v[0]} (${v[3]}). Bấm lưu để gửi thẳng cho khách qua Zalo.</div>
