@@ -139,6 +139,19 @@ tr.ded td{color:#9aa7a4}
 @media(max-width:900px){.meths{grid-template-columns:repeat(2,minmax(0,1fr))}.list{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.cheap{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.list{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}.inv .kv{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr 1fr}header h1{font-size:22px}.unit-hd .p{text-align:left}}
 .ftog{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-align:left}.ftog .fsum{flex:1;font-weight:400;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ftog .car{transition:transform .2s}.ftog[aria-expanded="true"] .car{transform:rotate(180deg)}
+
+/* Giao diện sáng */
+header{background:linear-gradient(180deg,#e4efec,#f6f4ef);color:var(--ink);border-bottom:1px solid var(--line)}
+header h1{color:var(--deep)}
+header .me{color:var(--mute)}
+header .me button{border-color:var(--line);color:var(--teal);background:#fff}
+.kpis div{background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(18,59,59,.05)}
+.kpis b{color:var(--teal)}
+.kpis span{color:var(--mute)}
+.tabs{border-bottom:1px solid var(--line)}
+.tabs button{color:var(--mute);border-radius:0;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{background:transparent;color:var(--deep);border-bottom-color:var(--teal)}
+.unit-hd{background:linear-gradient(135deg,#123b3b,#2a6664)}
 </style>
 </head>
 <body>
