@@ -14,7 +14,7 @@ window.PB_TEAM={
 };
 window.PB_FMT={
   vnd:n=>Math.round(n).toLocaleString('vi-VN'),
-  ty:n=>(n/1e9).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})+' tỷ',
+  ty:n=>Math.abs(n)<1e9?Math.round(n/1e6).toLocaleString('vi-VN')+' triệu':(n/1e9).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})+' tỷ',
   tr:n=>Math.round(n/1e6).toLocaleString('vi-VN')+' triệu',
   date:d=>d?d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}):'',
   phone:p=>p.replace(/^(\d{4})(\d{3})(\d{3})$/,'$1 $2 $3')
