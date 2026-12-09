@@ -155,6 +155,7 @@ header .me button{border-color:var(--line);color:var(--teal);background:#fff}
 
 .loan{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
 .loan .lh{display:flex;justify-content:space-between;align-items:center;gap:8px}.loan .lh input{width:64px;font:inherit;font-weight:700;font-size:17px;text-align:right;border:1px solid var(--line);border-radius:10px;padding:5px 8px;margin-right:3px}
+.loan .lv{font-size:22px;color:var(--ink)}.loan .lr{width:100%;margin:12px 0 0;accent-color:#1e5b8c;height:28px}.loan .lt2{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 .loan .lc{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.loan .lc button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}.loan .lc button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .loan .ls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.loan .ls div{border-radius:12px;padding:10px;background:#f6f2ea}.loan .ls div.nh{background:#e8f0fb}
 .loan .ls span{display:block;font-size:12.5px;color:var(--mute)}.loan .ls b{display:block;font-size:16.5px;margin-top:2px}.loan .ls small{font-size:11.5px;color:var(--mute)}
@@ -336,9 +337,8 @@ function calc(){
     <tr class="tot"><td>Tổng giá trị hợp đồng</td><td class="r">${F.vnd(p.total)} đ</td></tr></table>
     <div style="font-size:12px;color:var(--mute);margin-top:8px">Đơn giá sau chiết khấu: ${F.vnd(p.net/u.a)} đ/m² (chưa VAT). Tiết kiệm so với giá niêm yết + bảo trì: ${F.vnd(base-p.total)} đ.</div>
     <div class="sec"><h3>Tiền đóng theo năm</h3><div class="years">${yk.map(y=>`<div class="yr"><span>Năm ${y}</span><div class="bar"><i style="width:${years[y]/ymax*100}%"></i></div><b>${F.ty(years[y])}</b></div>`).join('')}${years.bg?`<div class="yr"><span>Bàn giao</span><div class="bar"><i style="width:${years.bg/ymax*100}%;background:var(--gold)"></i></div><b>${F.ty(years.bg)}</b></div>`:''}</div>
-    ${mid==='nh'?`<div class="loan"><div class="lh"><b>Tỷ lệ vay ngân hàng</b><span><input id="lpct" type="number" min="0" max="70" step="1" value="${LOAN}" inputmode="numeric">%</span></div>
-     <div class="lc">${[30,40,50,60,65,70].map(v=>`<button type="button" data-loan="${v}" aria-pressed="${v===LOAN}">${v}%</button>`).join('')}</div>
-     <div class="ls"><div><span>Khách hàng tự thanh toán</span><b>${F.vnd(LN.K)} đ</b><small>${(LN.K/p.total*100).toFixed(1).replace('.',',')}% tổng giá trị HĐ</small></div><div class="nh"><span>Ngân hàng giải ngân</span><b>${F.vnd(LN.B)} đ</b><small>Vay ${LOAN}% giá trị căn (gồm VAT)</small></div></div>
+    ${mid==='nh'?`<div class="loan"><div class="lh"><b>Tỷ lệ vay ngân hàng</b><b class="lv" id="lpv">${LOAN}%</b></div><input type="range" class="lr" id="lpr" min="10" max="70" step="5" value="${LOAN}"><div class="lt2"><span>10%</span><span>70%</span></div>
+     <div class="ls"><div><span>Khách hàng tự thanh toán</span><b id="lk">${F.vnd(LN.K)} đ</b><small id="lkp">${(LN.K/p.total*100).toFixed(1).replace('.',',')}% tổng giá trị HĐ</small></div><div class="nh"><span>Ngân hàng giải ngân</span><b id="lb">${F.vnd(LN.B)} đ</b><small id="lbp">Vay ${LOAN}% giá trị căn (gồm VAT)</small></div></div>
      <div class="warn" style="margin-top:8px">Vay tối đa 70%. Hỗ trợ lãi suất tính trên tối đa 65% giá trị căn. Phần vay giảm bao nhiêu thì khách tự đóng thêm bấy nhiêu ở đợt ngân hàng giải ngân.</div></div>`:''}</div>
    </div>
    <div class="panel"><h3 style="font-size:16px;margin-bottom:6px">Lịch thanh toán</h3><table><tr><th>Đợt</th><th>Ngày</th><th class="r">Số tiền (đ)</th></tr>
@@ -353,7 +353,7 @@ function calc(){
   <div class="panel sec" id="cmU"></div>
   <div class="panel inv sec" id="inv"></div>`;
   document.querySelectorAll('.meth').forEach(b=>b.onclick=()=>{mid=b.dataset.m;calc()});
-  document.querySelectorAll('[data-loan]').forEach(b=>b.onclick=()=>{LOAN=+b.dataset.loan;calc()});{const li=$('#lpct');if(li)li.onchange=()=>{LOAN=Math.max(0,Math.min(70,Math.round(+li.value||0)));calc()}}
+  {const lr=$('#lpr');if(lr){lr.oninput=()=>{LOAN=+lr.value;const q=PB.schedule(p,d0(),ttdc()),L=splitLoan(q,p);$('#lpv').textContent=LOAN+'%';$('#lk').textContent=F.vnd(L.K)+' đ';$('#lkp').textContent=(L.K/p.total*100).toFixed(1).replace('.',',')+'% tổng giá trị HĐ';$('#lb').textContent=F.vnd(L.B)+' đ';$('#lbp').textContent='Vay '+LOAN+'% giá trị căn (gồm VAT)'};lr.onchange=()=>{LOAN=+lr.value;calc()}}}
   $('#img').onclick=async e=>{const b=e.currentTarget;const msg=qMsg(u,p);try{navigator.clipboard&&navigator.clipboard.writeText(msg).catch(()=>{})}catch(err){}b.disabled=true;b.textContent='Đang tạo ảnh…';try{await PB_IMG.save(u,p,rows,T[ME]||T.hoang,toast,msg)}finally{b.disabled=false;b.textContent='📷 Lưu ảnh báo giá gửi khách'}};
   $('#cp').onclick=()=>copy(summary(u,p,rows),'Đã chép tóm tắt, dán vào Zalo cho khách');
   $('#lk').onclick=()=>copy(qlink(u,p),'Đã chép link báo giá, gửi cho khách qua Zalo');
