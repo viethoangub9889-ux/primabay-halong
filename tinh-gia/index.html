@@ -309,9 +309,12 @@ const d0=()=>{const v=$('#d0').value;const d=v?new Date(v+'T00:00:00'):new Date(
 const ttdc=()=>Math.max(0,(+$('#tt').value||0))*1e6;
 
 let LOAN=70;
-function splitLoan(rows,p){let B=Math.round(LOAN/100*p.withVat),rem=B;
- [...rows.filter(r=>r.bank||r.n==='Đợt 6'),...rows.filter(r=>r.n==='Đợt 3'||r.n==='Đợt 2').reverse()].forEach(r=>{const x=Math.max(0,Math.min(rem,Math.round(r.amt)));rem-=x;r.nh=x;r.kh=Math.round(r.amt)-x;r.bank=x>0;
-  r.note=r.note.replace(/^Ngân hàng giải ngân,? ?/i,'').replace(/,? ?ngân hàng giải ngân/i,'');r.note=(x?'NH giải ngân '+F.vnd(x):'')+(x&&r.kh>0?' · ':'')+(r.kh>0?'KH tự đóng '+F.vnd(r.kh):'')+(r.note?' · '+r.note:'')});
+function splitLoan(rows,p){const B0=rows.filter(r=>r.bank||r.n==='Đợt 6').reduce((t,r)=>t+Math.round(r.amt),0);let B=LOAN<=70?Math.min(Math.round(LOAN/100*p.withVat),B0):B0+Math.round((LOAN-70)/100*p.withVat),rem=B;
+ [...rows.filter(r=>r.bank||r.n==='Đợt 6'),...rows.filter(r=>r.n==='Đợt 3'||r.n==='Đợt 2').reverse()].forEach(r=>{const a=Math.round(r.amt),x=Math.max(0,Math.min(rem,a));rem-=x;
+  const base=r.note.replace(/^Ngân hàng giải ngân,? ?/i,'').replace(/,? ?ngân hàng giải ngân/i,'');
+  if(x>0&&x<a){const k=rows.indexOf(r);rows.splice(k,1,Object.assign({},r,{amt:a-x,bank:false,note:'Khách tự đóng phần ngoài khoản vay'}),Object.assign({},r,{pct:'',amt:x,bank:true,note:'Ngân hàng giải ngân'+(base?' · '+base:'')}))}
+  else if(x>0){r.amt=a;r.bank=true;r.note='Ngân hàng giải ngân'+(base?' · '+base:'')}
+  else if(r.bank||r.n==='Đợt 6'){r.bank=false;r.note='Khách tự đóng'+(base?' · '+base.replace(/^hỗ trợ lãi suất[^·]*/i,'').trim():'')}});
  B-=Math.max(0,rem);return{B,K:p.total-B}}
 function calc(){
   const u=cur,ref=$('#ref').checked,all=PB.METHODS.map(m=>PB.price(u.p,m.id,ref));
