@@ -305,7 +305,7 @@ function calc(){
   const u=cur,ref=$('#ref').checked,all=PB.METHODS.map(m=>PB.price(u.p,m.id,ref));
   const base=u.p+u.p/1.1*0.02, bestT=Math.min(...all.map(p=>p.total));
   const p=all.find(x=>x.m.id===mid), rows=PB.schedule(p,d0(),ttdc());
-  const years={};const D=d0();rows.forEach(r=>{if(!r.amt)return;let y;if(r.date){y=Math.floor((r.date-D)/(365.25*864e5))+1}else y='bg';years[y]=(years[y]||0)+r.amt});
+  const years={};const D=d0();rows.forEach(r=>{if(!r.amt)return;let y;if(r.date){y=new Date(r.date).getFullYear()}else y="bg";years[y]=(years[y]||0)+r.amt});
   const yk=Object.keys(years).filter(k=>k!=='bg').sort((a,b)=>a-b);const ymax=Math.max(...Object.values(years));
   $('#calc').innerHTML=`
   <div class="unit-hd"><div><div class="c">${u.c}</div><div class="m">${u.k} · Tòa ${u.t} · Tầng ${u.f} · ${u.a} m² thông thủy</div><div style="margin-top:6px">${vtag(u.v)}${u.x?' <span class="tag" style="background:#c8a66a;color:#fff">★ Độc quyền SRT</span>':''}${u.y?' <span class="tag" style="background:#2f6f8f;color:#fff">◆ Độc quyền THT</span>':''}</div>${u.h||u.vt?`<div class="m" style="margin-top:6px">${u.h?'Hướng ban công: '+u.h:''}${u.h&&u.vt?' · ':''}${u.vt?'View: '+u.vt:''}</div>`:''}${u.ca?'<div class="m" style="margin-top:6px;color:#f3d48a">⚠ Căn cần check admin trước khi chốt</div>':''}</div>
