@@ -145,6 +145,9 @@ header{background:linear-gradient(180deg,#e4efec,#f6f4ef);color:var(--ink);borde
 header h1{color:var(--deep)}
 header .me{color:var(--mute)}
 header .me button{border-color:var(--line);color:var(--teal);background:#fff}
+.proj{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:#fff;padding:3px;gap:2px}
+.proj button{border:0;background:transparent;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer;min-height:34px}
+.proj button[aria-pressed=true]{background:var(--teal);color:#fff}
 .kpis div{background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(18,59,59,.05)}
 .kpis b{color:var(--teal)}
 .kpis span{color:var(--mute)}
@@ -175,7 +178,7 @@ header .me button{border-color:var(--line);color:var(--teal);background:#fff}
 
 <header>
   <div class="wrap">
-    <div class="top"><h1>Prima Bay · Bảng hàng &amp; tính giá</h1><div class="me" id="me"></div></div>
+    <div class="top"><h1 id="h1">Prima Bay · Bảng hàng &amp; tính giá</h1><div class="proj" id="proj" role="group" aria-label="Chọn dự án"><button type="button" data-pj="prima" aria-pressed="true">Prima Bay</button><button type="button" data-pj="aria" aria-pressed="false">Aria Bay</button></div><div class="me" id="me"></div></div>
     <div class="kpis" id="kpis"></div>
     <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="hang">Bảng hàng</button><button role="tab" aria-selected="false" data-tab="gia">Tính giá</button><button role="tab" aria-selected="false" data-tab="tq">Tổng quan</button></div>
   </div>
@@ -229,8 +232,9 @@ header .me button{border-color:var(--line);color:var(--teal);background:#fff}
 <div class="toast" id="toast"></div>
 
 <script src="../tinh-gia/calc.js"></script>
+<script src="../tinh-gia/calc-aria.js"></script>
 <script src="../tinh-gia/team.js?v=2"></script>
-<script src="../tinh-gia/quote-img.js?v=2"></script>
+<script src="../tinh-gia/quote-img.js?v=3"></script>
 <script src="../tinh-gia/rent-img.js"></script>
 <script>
 {
@@ -239,14 +243,23 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const sha=async s=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
 let ME=null;
+// Dự án: Prima Bay (mặc định) hoặc Aria Bay. ?da=aria|prima, mã căn dạng M-05-03A / S-12-24 tự nhận là Aria.
+const PJ=(()=>{const q=new URLSearchParams(location.search);let v=q.get('da');const c=q.get('c');if(!v&&c)v=/^[MS]-/i.test(c)?'aria':'prima';if(!v)v=store.get('pb_proj')||'prima';return v==='aria'?'ar':'pb'})();
+const ARIA=PJ==='ar', CALC=ARIA?AR:PB, PNAME=ARIA?'Aria Bay':'Prima Bay';
+store.set('pb_proj',ARIA?'aria':'prima');
+const isLoan=m=>!!(m.loan||m.id==='nh');
+document.querySelectorAll('#proj button').forEach(b=>{b.setAttribute('aria-pressed',(b.dataset.pj==='aria')===ARIA);b.onclick=()=>{if((b.dataset.pj==='aria')===ARIA)return;store.set('pb_proj',b.dataset.pj);location.href=location.pathname+'?da='+b.dataset.pj}});
+if(ARIA){document.title='Tính giá Aria Bay';$('#h1').textContent='Aria Bay · Bảng hàng & tính giá';$('#ref').closest('.row').hidden=true;
+ $('#q').placeholder='VD: M-05-03A, S-12';$('#code').placeholder='VD: M-05-03A';const tq=document.querySelector('[data-tab=tq]');if(tq)tq.hidden=true}
 const VCLS={'Biển & bến du thuyền':'v-bien','Hồ nhạc nước':'v-ho','Hoàng Quốc Việt':'v-hqv','QL18 chéo biển':'v-ql','Nội khu':'v-nk'};
-const vtag=v=>v?`<span class="tag ${VCLS[v]||''}">${v}</span>`:'<span class="tag">Chưa có view</span>';
-const KINDS=['Studio','Studio+','2PN','3PN'];
+const vtag=v=>v?`<span class="tag ${VCLS[v]||''}">${v}</span>`:ARIA?'':'<span class="tag">Chưa có view</span>';
+const KINDS=ARIA?['Studio','1PN','1PN+1','2PN','3PN']:['Studio','Studio+','2PN','3PN'];
+const TOWERS=ARIA?['M','S']:['P','M'];
 const XQ=[{"c": "P1-08-16", "t": "P", "f": "08", "k": "2PN", "a": 70.4, "p": 4571086923, "v": "Biển & bến du thuyền"}, {"c": "P1-09-08", "t": "P", "f": "09", "k": "Studio", "a": 30.74, "p": 2037010388, "v": "Nội khu"}, {"c": "P1-12-15", "t": "P", "f": "12", "k": "3PN", "a": 95.92, "p": 6310904284, "v": "Biển & bến du thuyền"}, {"c": "P2-09-24", "t": "P", "f": "09", "k": "Studio", "a": 31.85, "p": 1732333110, "v": "Hoàng Quốc Việt"}, {"c": "P2-20-29", "t": "P", "f": "20", "k": "Studio", "a": 31.52, "p": 1780022329, "v": "Hoàng Quốc Việt"}, {"c": "M1-12-23", "t": "M", "f": "12", "k": "3PN", "a": 96.55, "p": 6574277431, "v": "Hồ nhạc nước"}, {"c": "M1-12A-19", "t": "M", "f": "12A", "k": "Studio", "a": 29.4, "p": 2060918408, "v": "Hồ nhạc nước"}, {"c": "M1-19-21", "t": "M", "f": "19", "k": "Studio", "a": 38.33, "p": 2692858997, "v": "Hồ nhạc nước"}, {"c": "M1-29-19", "t": "M", "f": "29", "k": "Studio", "a": 29.4, "p": 2206725441, "v": "Hồ nhạc nước"}, {"c": "M1-29-20", "t": "M", "f": "29", "k": "Studio", "a": 28.97, "p": 2182705565, "v": "Hồ nhạc nước"}, {"c": "M2-06-27", "t": "M", "f": "06", "k": "Studio+", "a": 45.11, "p": 2121530160, "v": "Hoàng Quốc Việt", "ni": 1}, {"c": "M2-08-28", "t": "M", "f": "08", "k": "Studio", "a": 31.02, "p": 1659847771, "v": "Hoàng Quốc Việt"}, {"c": "M2-09-26", "t": "M", "f": "09", "k": "Studio", "a": 31.13, "p": 1701013469, "v": "Hoàng Quốc Việt"}, {"c": "M2-09-29", "t": "M", "f": "09", "k": "Studio", "a": 31.13, "p": 1701013469, "v": "Hoàng Quốc Việt"}, {"c": "M2-10-02", "t": "M", "f": "10", "k": "Studio", "a": 31.56, "p": 2002654741, "v": "Nội khu"}, {"c": "M2-11-15", "t": "M", "f": "11", "k": "Studio", "a": 31.13, "p": 2148274812, "v": "Hồ nhạc nước"}, {"c": "M2-11-21", "t": "M", "f": "11", "k": "Studio", "a": 28.94, "p": 1950894214, "v": "Hồ nhạc nước"}, {"c": "M2-12-11", "t": "M", "f": "12", "k": "Studio", "a": 30.79, "p": 1736543529, "v": "Nội khu"}, {"c": "M2-12-17", "t": "M", "f": "12", "k": "Studio", "a": 31.13, "p": 2142194940, "v": "Hồ nhạc nước"}, {"c": "M2-12-22", "t": "M", "f": "12", "k": "Studio", "a": 30.59, "p": 2023031465, "v": "Hồ nhạc nước"}, {"c": "M2-12A-22", "t": "M", "f": "12A", "k": "Studio", "a": 29.78, "p": 1930578481, "v": "Hồ nhạc nước"}, {"c": "M2-12A-18", "t": "M", "f": "12A", "k": "Studio", "a": 31.26, "p": 2069065311, "v": "Hồ nhạc nước"}, {"c": "M2-12A-20", "t": "M", "f": "12A", "k": "Studio", "a": 29.71, "p": 1980640602, "v": "Hồ nhạc nước"}, {"c": "M2-12A-24", "t": "M", "f": "12A", "k": "2PN", "a": 57.53, "p": 2899501251, "v": "Hoàng Quốc Việt"}, {"c": "M2-24-20", "t": "M", "f": "24", "k": "Studio", "a": 28.94, "p": 2065847306, "v": "Hồ nhạc nước"}, {"c": "M2-17-09", "t": "M", "f": "17", "k": "Studio", "a": 30.02, "p": 1704893708, "v": "Nội khu"}, {"c": "M2-17-20", "t": "M", "f": "17", "k": "Studio", "a": 29.71, "p": 2050671236, "v": "Hồ nhạc nước"}, {"c": "M2-27-19", "t": "M", "f": "27", "k": "Studio", "a": 29.4, "p": 2063797973, "v": "Hồ nhạc nước"}],XOK=['hoang','duc','long','trung','maichi','thuy','thao','hai'];
 const YQ=[{"c":"P1-08-06","t":"P","f":"08","k":"Studio","a":30.68,"p":1976089340,"v":"Nội khu","loc":[0.2885,0.6489,"view-noikhu-birdview"],"h":"Đông Nam","vt":"Bể bơi vô cực"},{"c":"P1-12-23","t":"P","f":"12","k":"Studio","a":31.01,"p":1805238906,"v":"QL18 chéo biển","loc":[0.4724,0.5872,"view-ql18-birdview-crop"],"h":"Tây Bắc","vt":"Công viên rừng"},{"c":"P1-19-16","t":"P","f":"19","k":"2PN","a":71.8,"p":4917168862,"v":"Biển & bến du thuyền","loc":[0.175,0.5255,"view-bien-mat-vinh"],"h":"Tây Nam – Tây Bắc","vt":"Vịnh và Công Viên rừng"},{"c":"P1-07-12A","t":"P","f":"07","k":"Studio","a":32.14,"p":2020259321,"v":"Nội khu","loc":[0.1901,0.6732,"view-noikhu-birdview"],"h":"Đông Nam","vt":"Bể bơi vô cực","ca":1},{"c":"P1-07-14","t":"P","f":"07","k":"Studio","a":32.16,"p":2070017937,"v":"Nội khu","loc":[0.1761,0.6737,"view-noikhu-birdview"],"h":"Đông Nam","vt":"Bể bơi vô cực","ca":1},{"c":"P1-08-09","t":"P","f":"08","k":"Studio","a":31.59,"p":2088012799,"v":"Nội khu","h":"Đông Nam","vt":"Bể bơi vô cực","ca":1},{"c":"P1-10-07","t":"P","f":"10","k":"Studio","a":30.68,"p":2005722034,"v":"Nội khu","h":"Đông Nam","vt":"Bể bơi vô cực","ca":1},{"c":"P1-12-25","t":"P","f":"12","k":"Studio","a":31.85,"p":1840049871,"v":"QL18 chéo biển","h":"Tây Bắc","vt":"Công viên rừng","ca":1},{"c":"P1-18-10","t":"P","f":"18","k":"Studio","a":30.74,"p":2145324048,"v":"Nội khu","loc":[0.2323,0.5374,"view-noikhu-birdview"],"h":"Đông Nam","vt":"View Vịnh và bến du thuyền","ca":1},{"c":"P1-19-24","t":"P","f":"19","k":"Studio","a":31.85,"p":1892736346,"v":"QL18 chéo biển","h":"Tây Bắc","vt":"Công viên rừng","ca":1},{"c":"P1-28-12","t":"P","f":"28","k":"2PN","a":59.01,"p":3918989146,"v":"Nội khu","loc":[0.2042,0.4348,"view-noikhu-birdview"],"h":"Đông Nam","vt":"View Vịnh và bến du thuyền","ca":1},{"c":"P1-28-12A","t":"P","f":"28","k":"Studio","a":31.29,"p":2228378738,"v":"Nội khu","loc":[0.1901,0.4364,"view-noikhu-birdview"],"h":"Đông Nam","vt":"View Vịnh và bến du thuyền","ca":1},{"c":"P1-28-14","t":"P","f":"28","k":"Studio","a":31.29,"p":2281917822,"v":"Nội khu","loc":[0.1761,0.4369,"view-noikhu-birdview"],"h":"Đông Nam","vt":"View Vịnh và bến du thuyền","ca":1},{"c":"P1-28-15","t":"P","f":"28","k":"3PN","a":104.25,"p":7286184823,"v":"Biển & bến du thuyền","h":"Đông Nam – Tây Nam","vt":"View Vịnh và bến du thuyền","ca":1},{"c":"P1-30-14","t":"P","f":"30","k":"Studio","a":31.1,"p":2218538221,"v":"Nội khu","h":"Đông Nam","vt":"View Vịnh và bến du thuyền","ca":1},{"c":"P1-05-24","t":"P","f":"05","k":"Studio","a":31.87,"p":1707927118,"v":"QL18 chéo biển","h":"Tây Bắc","vt":"Công viên rừng","ca":1},{"c":"P2-08-03A","t":"P","f":"08","k":"Studio","a":30.74,"p":1875903649,"v":"Nội khu","loc":[0.7222,0.6859,"toa_p"],"h":"Tây Nam","vt":"Bể bơi vô cực"},{"c":"P2-08-07","t":"P","f":"08","k":"Studio","a":31.59,"p":1970689232,"v":"Nội khu","loc":[0.6594,0.6872,"toa_p"],"h":"Tây Nam","vt":"Bể bơi vô cực"},{"c":"P2-11-01","t":"P","f":"11","k":"2PN","a":72.15,"p":4715193668,"v":"Nội khu","loc":[0.7959,0.6311,"toa_p"],"h":"Đông Nam – Tây Nam","vt":"Bể bơi và Vịnh"},{"c":"P2-12A-23","t":"P","f":"12A","k":"Studio","a":31.87,"p":1690648467,"v":"Hoàng Quốc Việt","loc":[0.5043,0.6343,"view-hqv-panorama"],"h":"Đông Bắc","vt":"View thành phố"},{"c":"P2-19-09","t":"P","f":"19","k":"Studio","a":31.52,"p":2042331493,"v":"Nội khu","loc":[0.6304,0.487,"toa_p"],"h":"Tây Nam","vt":"Bể bơi và Vịnh"},{"c":"P2-23-03","t":"P","f":"23","k":"Studio","a":30.68,"p":2045580030,"v":"Nội khu","loc":[0.7615,0.411,"toa_p"],"h":"Tây Nam","vt":"Bể bơi và Vịnh"},{"c":"P2-05-16","t":"P","f":"05","k":"Studio","a":31.87,"p":1707927118,"v":"QL18 chéo biển","loc":[0.3862,0.66,"view-ql18-birdview-crop"],"h":"Tây Bắc","vt":"Công viên rừng","ca":1},{"c":"P2-05-19","t":"P","f":"05","k":"Studio","a":31.87,"p":1657805586,"v":"QL18 chéo biển","loc":[0.343,0.66,"view-ql18-birdview-crop"],"h":"Tây Bắc","vt":"Công viên rừng","ca":1},{"c":"P2-05-20","t":"P","f":"05","k":"Studio","a":31.88,"p":1616677255,"v":"","h":"Tây Bắc","vt":"Công viên rừng","ca":1},{"c":"P2-09-31","t":"P","f":"09","k":"Studio","a":32.26,"p":1738984261,"v":"Hoàng Quốc Việt","h":"Đông Bắc","vt":"View thành phố","ca":1},{"c":"P2-11-24","t":"P","f":"11","k":"Studio","a":31.85,"p":1749702285,"v":"Hoàng Quốc Việt","h":"Đông Bắc","vt":"View thành phố","ca":1},{"c":"P2-12-30","t":"P","f":"12","k":"Studio","a":32.24,"p":1771593635,"v":"Hoàng Quốc Việt","h":"Đông Bắc","vt":"View thành phố","ca":1},{"c":"P2-12A-31","t":"P","f":"12A","k":"Studio","a":32.26,"p":1730267585,"v":"Hoàng Quốc Việt","h":"Đông Bắc","vt":"View thành phố","ca":1},{"c":"P2-15-22","t":"P","f":"15","k":"Studio","a":30.77,"p":1727894320,"v":"Hoàng Quốc Việt","loc":[0.5114,0.6077,"view-hqv-panorama"],"h":"Đông Bắc","vt":"View thành phố","ca":1},{"c":"P2-27-02","t":"P","f":"27","k":"Studio","a":30.68,"p":2096032332,"v":"Nội khu","h":"Tây Nam","vt":"Bể bơi và Vịnh","ca":1},{"c":"P2-25-01","t":"P","f":"25","k":"2PN","a":72.15,"p":5019215304,"v":"Nội khu","h":"Đông Nam – Tây Nam","vt":"Bể bơi và Vịnh","ca":1},{"c":"M1-09-15","t":"M","f":"09","k":"Studio","a":31.13,"p":2159931396,"v":"Hồ nhạc nước","loc":[0.4903,0.6027,"view-ho-toa-M-lake"],"h":"Đông Nam","vt":"View hồ nhạc nước Halobay show"},{"c":"M1-09-19","t":"M","f":"09","k":"Studio","a":29.4,"p":2071333196,"v":"Hồ nhạc nước","loc":[0.4565,0.6027,"view-ho-toa-M-lake"],"h":"Đông Nam","vt":"View hồ nhạc nước Halobay show"},{"c":"M1-10-22","t":"M","f":"10","k":"2PN","a":58.02,"p":3847536640,"v":"Hồ nhạc nước","loc":[0.4284,0.5884,"view-ho-toa-M-lake"],"h":"Đông Nam","vt":"View hồ nhạc nước Halobay show"},{"c":"M1-16-21","t":"M","f":"16","k":"Studio+","a":39.71,"p":2749202309,"v":"Hồ nhạc nước","loc":[0.4392,0.5025,"view-ho-toa-M-lake"],"h":"Đông Nam","vt":"View hồ nhạc nước Halobay show"},{"c":"M1-09-17","t":"M","f":"09","k":"Studio","a":31.97,"p":2235067885,"v":"Hồ nhạc nước","loc":[0.4734,0.6027,"view-ho-toa-M-lake"],"h":"Đông Nam","vt":"View hồ nhạc nước Halobay show","ca":1},{"c":"M1-09-18","t":"M","f":"09","k":"Studio","a":31.99,"p":2244951943,"v":"Hồ nhạc nước","loc":[0.4649,0.6027,"view-ho-toa-M-lake"],"h":"Đông Nam","vt":"View hồ nhạc nước Halobay show","ca":1},{"c":"M1-09-21","t":"M","f":"09","k":"Studio+","a":38.33,"p":2588720600,"v":"Hồ nhạc nước","h":"Đông Nam","vt":"View hồ nhạc nước Halobay show","ca":1},{"c":"M1-16-12A","t":"M","f":"16","k":"Studio","a":33.14,"p":2258485749,"v":"Nội khu","loc":[0.5156,0.5025,"view-ho-toa-M-lake"],"h":"Đông Nam","vt":"View hồ nhạc nước Halobay show","ca":1},{"c":"M1-16-14","t":"M","f":"16","k":"Studio","a":31.99,"p":2266582381,"v":"Hồ nhạc nước","loc":[0.4987,0.5025,"view-ho-toa-M-lake"],"h":"Đông Nam","vt":"View hồ nhạc nước Halobay show","ca":1},{"c":"M1-29-18","t":"M","f":"29","k":"Studio","a":31.99,"p":2391711449,"v":"Hồ nhạc nước","h":"Đông Nam","vt":"View hồ nhạc nước Halobay show","ca":1}];const YOK=['hoang','duc','long','thaiha'];
 let U=[],DB={},st={x:'',k:'',t:'',v:'',q:'',sort:'p',n:60},cur=null,mid='95';
 
-let XD=0;function addX(){if(!ME||!U.length||XD)return;XD=1;if(XOK.includes(ME))XQ.forEach(x=>{const e=U.find(u=>u.c===x.c);if(e){e.x=1;if(x.ni)e.ni=1}else U.push(Object.assign({x:1},x))});if(YOK.includes(ME))YQ.forEach(x=>{const e=U.find(u=>u.c===x.c);if(e){e.y=1;e.h=x.h;e.vt=x.vt;if(x.ca)e.ca=1}else U.push(Object.assign({y:1},x))});$('#codes').innerHTML=U.map(u=>`<option value="${u.c}">`).join('');filters();renderList()}
+let XD=0;function addX(){if(ARIA||!ME||!U.length||XD)return;XD=1;if(XOK.includes(ME))XQ.forEach(x=>{const e=U.find(u=>u.c===x.c);if(e){e.x=1;if(x.ni)e.ni=1}else U.push(Object.assign({x:1},x))});if(YOK.includes(ME))YQ.forEach(x=>{const e=U.find(u=>u.c===x.c);if(e){e.y=1;e.h=x.h;e.vt=x.vt;if(x.ca)e.ca=1}else U.push(Object.assign({y:1},x))});$('#codes').innerHTML=U.map(u=>`<option value="${u.c}">`).join('');filters();renderList()}
 function setMe(key){ME=key;setTimeout(addX,0);const m=T[key];$('#me').innerHTML=`${m.name} · ${F.phone(m.phone)} <button type="button" id="logout">Đổi người</button>`;$('#logout').onclick=()=>{store.set('pb_sale','');location.reload()}}
 async function gate(){
   const k=store.get('pb_sale');if(k&&T[k]){setMe(k);return}
@@ -269,8 +282,8 @@ function filters(){setTimeout(fsum,0);
   if(U.some(u=>u.x||u.y)){$('#fX').hidden=false;const o=[['','Toàn bộ giỏ hàng']];const nx=U.filter(u=>u.x).length,ny=U.filter(u=>u.y).length;if(nx)o.push(['1','★ Độc quyền SRT · '+nx]);if(ny)o.push(['2','◆ Độc quyền THT · '+ny]);chips($('#fX'),'x',o)}
   const c=(over)=>cnt(Object.assign({k:st.k,t:st.t,v:st.v},over));
   chips($('#fKind'),'k',[['','Tất cả loại · '+c({k:''})],...KINDS.map(k=>[k,k+' · '+c({k})])]);
-  chips($('#fTower'),'t',[['','Cả 2 tòa · '+c({t:''})],['P','Tòa P · '+c({t:'P'})],['M','Tòa M · '+c({t:'M'})]]);
-  const views=[...new Set(U.map(u=>u.v).filter(Boolean))];
+  chips($('#fTower'),'t',[['','Cả 2 tòa · '+c({t:''})],...TOWERS.map(t=>[t,'Tòa '+t+' · '+c({t})])]);
+  const views=[...new Set(U.map(u=>u.v).filter(Boolean))];$('#fView').hidden=!views.length;
   chips($('#fView'),'v',[['','Mọi view · '+c({v:''})],...views.map(v=>[v,v+' · '+c({v})])]);
   document.querySelectorAll('.chip').forEach(b=>{if(/ · 0$/.test(b.textContent))b.classList.add('zero')});
 }
@@ -317,22 +330,23 @@ function splitLoan(rows,p){const B0=rows.filter(r=>r.bank||r.n==='Đợt 6').red
   else if(r.bank||r.n==='Đợt 6'){r.bank=false;r.note='Khách tự đóng'+(base?' · '+base.replace(/^hỗ trợ lãi suất[^·]*/i,'').trim():'')}});
  B-=Math.max(0,rem);return{B,K:p.total-B}}
 function calc(){
-  const u=cur,ref=$('#ref').checked,all=PB.METHODS.map(m=>PB.price(u.p,m.id,ref));
+  const u=cur,ref=!ARIA&&$('#ref').checked,all=CALC.METHODS.map(m=>CALC.price(u.p,m.id,ref));
   const base=u.p+u.p/1.1*0.02, bestT=Math.min(...all.map(p=>p.total));
-  const p=all.find(x=>x.m.id===mid), rows=PB.schedule(p,d0(),ttdc());
-  const LN=mid==='nh'?splitLoan(rows,p):null;
+  if(!all.some(x=>x.m.id===mid))mid='95';
+  const p=all.find(x=>x.m.id===mid), rows=CALC.schedule(p,d0(),ttdc());
+  const LN=isLoan(p.m)?splitLoan(rows,p):null;
   const years={};const D=d0();rows.forEach(r=>{if(!r.amt)return;let y;if(r.date){y=new Date(r.date).getFullYear()}else y="bg";years[y]=(years[y]||0)+r.amt});
   const yk=Object.keys(years).filter(k=>k!=='bg').sort((a,b)=>a-b);const ymax=Math.max(...Object.values(years));
   $('#calc').innerHTML=`
   <div class="unit-hd"><div><div class="c">${u.c}</div><div class="m">${u.k} · Tòa ${u.t} · Tầng ${u.f} · ${u.a} m² thông thủy</div><div style="margin-top:6px">${vtag(u.v)}${u.x?' <span class="tag" style="background:#c8a66a;color:#fff">★ Độc quyền SRT</span>':''}${u.y?' <span class="tag" style="background:#2f6f8f;color:#fff">◆ Độc quyền THT</span>':''}</div>${u.h||u.vt?`<div class="m" style="margin-top:6px">${u.h?'Hướng ban công: '+u.h:''}${u.h&&u.vt?' · ':''}${u.vt?'View: '+u.vt:''}</div>`:''}${u.ca?'<div class="m" style="margin-top:6px;color:#f3d48a">⚠ Căn cần check admin trước khi chốt</div>':''}</div>
    <div class="p">${F.vnd(u.p)} đ<small>Giá niêm yết đã gồm VAT</small></div></div>
-  <div class="meths">${all.map(x=>`<button type="button" class="meth" data-m="${x.m.id}" aria-pressed="${x.m.id===mid}"><div class="n">${x.m.short}${x.total===bestT?'<span class="best">Rẻ nhất</span>':''}</div><div class="ck">${x.m.ck?'Chiết khấu '+x.m.ck*100+'% + EB 1%':'Early Bird 1%'}${ref?' + GT 2%':''}</div><div class="t">${F.ty(x.total)}</div><div class="s">${base-x.total>0?'Tiết kiệm ≈ '+F.tr(base-x.total):'&nbsp;'}</div></button>`).join('')}</div>
+  <div class="meths">${all.map(x=>`<button type="button" class="meth" data-m="${x.m.id}" aria-pressed="${x.m.id===mid}"><div class="n">${x.m.short}${x.total===bestT?'<span class="best">Rẻ nhất</span>':''}</div><div class="ck">${x.m.desc||(x.m.ck?'Chiết khấu '+x.m.ck*100+'% + EB 1%':'Early Bird 1%')}${ref?' + GT 2%':''}</div><div class="t">${F.ty(x.total)}</div><div class="s">${base-x.total>0?'Tiết kiệm ≈ '+F.tr(base-x.total):'&nbsp;'}</div></button>`).join('')}</div>
   <div class="two">
    <div class="panel"><h3 style="font-size:16px;margin-bottom:6px">${p.m.name}</h3><table>
     <tr><td>Giá niêm yết (gồm VAT)</td><td class="r">${F.vnd(p.list)}</td></tr>
     <tr><td>Giá niêm yết chưa VAT</td><td class="r">${F.vnd(p.pre)}</td></tr>
-    <tr class="neg"><td>Early Bird 1%</td><td class="r">− ${F.vnd(p.eb)}</td></tr>
-    ${p.ck?`<tr class="neg"><td>Chiết khấu ${p.m.short} ${p.m.ck*100}%</td><td class="r">− ${F.vnd(p.ck)}</td></tr>`:''}
+    ${p.lines?p.lines.map(([l,v])=>`<tr class="neg"><td>${l}</td><td class="r">− ${F.vnd(v)}</td></tr>`).join(''):`<tr class="neg"><td>Early Bird 1%</td><td class="r">− ${F.vnd(p.eb)}</td></tr>
+    ${p.ck?`<tr class="neg"><td>Chiết khấu ${p.m.short} ${p.m.ck*100}%</td><td class="r">− ${F.vnd(p.ck)}</td></tr>`:''}`}
     ${p.rf?`<tr class="neg"><td>Khách được giới thiệu 2%</td><td class="r">− ${F.vnd(p.rf)}</td></tr>`:''}
     <tr><td>Giá sau chiết khấu (chưa VAT)</td><td class="r">${F.vnd(p.net)}</td></tr>
     <tr><td>VAT 10%</td><td class="r">${F.vnd(p.vat)}</td></tr>
@@ -340,27 +354,27 @@ function calc(){
     <tr class="tot"><td>Tổng giá trị hợp đồng</td><td class="r">${F.vnd(p.total)} đ</td></tr></table>
     <div style="font-size:12px;color:var(--mute);margin-top:8px">Đơn giá sau chiết khấu: ${F.vnd(p.net/u.a)} đ/m² (chưa VAT). Tiết kiệm so với giá niêm yết + bảo trì: ${F.vnd(base-p.total)} đ.</div>
     <div class="sec"><h3>Tiền đóng theo năm</h3><div class="years">${yk.map(y=>`<div class="yr"><span>Năm ${y}</span><div class="bar"><i style="width:${years[y]/ymax*100}%"></i></div><b>${F.ty(years[y])}</b></div>`).join('')}${years.bg?`<div class="yr"><span>Bàn giao</span><div class="bar"><i style="width:${years.bg/ymax*100}%;background:var(--gold)"></i></div><b>${F.ty(years.bg)}</b></div>`:''}</div>
-    ${mid==='nh'?`<div class="loan"><div class="lh"><b>Tỷ lệ vay ngân hàng</b><b class="lv" id="lpv">${LOAN}%</b></div><input type="range" class="lr" id="lpr" min="10" max="90" step="5" value="${LOAN}"><div class="lt2"><span>10%</span><span>70%</span><span>90%</span></div>
+    ${LN?`<div class="loan"><div class="lh"><b>Tỷ lệ vay ngân hàng</b><b class="lv" id="lpv">${LOAN}%</b></div><input type="range" class="lr" id="lpr" min="10" max="90" step="5" value="${LOAN}"><div class="lt2"><span>10%</span><span>70%</span><span>90%</span></div>
      <div class="ls"><div><span>Khách hàng tự thanh toán</span><b id="lk">${F.vnd(LN.K)} đ</b><small id="lkp">${(LN.K/p.total*100).toFixed(1).replace('.',',')}% tổng giá trị HĐ</small></div><div class="nh"><span>Ngân hàng giải ngân</span><b id="lb">${F.vnd(LN.B)} đ</b><small id="lbp">Vay ${LOAN}% giá trị căn (gồm VAT)</small></div></div>
-     ${LOAN>70?'<div class="warn" style="margin-top:8px;color:#b3261e">Trên 70% là vượt mức vay tối đa trong CSBH hiện hành, cần ngân hàng/CĐT duyệt riêng. Phần vay thêm tính vào Đợt 3, Đợt 2.</div>':''}<div class="warn" style="margin-top:8px">CSBH: vay tối đa 70%. Hỗ trợ lãi suất tính trên tối đa 65% giá trị căn. Phần vay giảm bao nhiêu thì khách tự đóng thêm bấy nhiêu ở đợt ngân hàng giải ngân.</div></div>`:''}</div>
+     ${LOAN>70?'<div class="warn" style="margin-top:8px;color:#b3261e">Trên 70% là vượt mức vay tối đa trong CSBH hiện hành, cần ngân hàng/CĐT duyệt riêng. Phần vay thêm tính vào Đợt 3, Đợt 2.</div>':''}<div class="warn" style="margin-top:8px">CSBH: vay tối đa 70%. Hỗ trợ lãi suất tính trên tối đa 65% giá trị căn${ARIA?' trong 24 tháng':''}. Phần vay giảm bao nhiêu thì khách tự đóng thêm bấy nhiêu ở đợt ngân hàng giải ngân.</div></div>`:''}</div>
    </div>
    <div class="panel"><h3 style="font-size:16px;margin-bottom:6px">Lịch thanh toán</h3><table><tr><th>Đợt</th><th>Ngày</th><th class="r">Số tiền (đ)</th></tr>
     ${rows.map(r=>`<tr class="${r.ded?'ded':''}"><td><b>${r.n}</b>${r.bank?'<span class="bank">Ngân hàng</span>':''}<span class="note">${r.pct?r.pct+' · ':''}${r.note}</span></td><td>${r.date?F.date(r.date):'Theo thông báo'}</td><td class="r">${r.ded?'Khấu trừ':F.vnd(r.amt)}</td></tr>`).join('')}
     <tr class="tot"><td colspan="2">Tổng cộng</td><td class="r">${F.vnd(p.total)}</td></tr></table>
-    <div class="qmsg" style="margin-top:12px;font-size:13px;color:var(--mute);background:#f6f2ea;border-radius:10px;padding:8px 10px">💬 Tin nhắn gửi kèm ảnh (tự chép sẵn, dán vào Zalo nếu chưa hiện): <b style="color:var(--ink)">${qMsg(u,p)}</b></div><div class="acts"><button type="button" class="btn b-gold" id="img" style="flex:1 1 100%">📷 Lưu ảnh báo giá gửi khách</button><button type="button" class="btn b-teal" id="cp">Sao chép tóm tắt</button><button type="button" class="btn b-ghost" id="lk">Link báo giá cho khách</button><a class="btn b-zalo" id="zl" href="https://zalo.me/" target="_blank" rel="noopener">Mở Zalo</a></div>
-    <div class="warn">Số liệu tạm tính theo phiếu tính giá của CĐT, bảng hàng cập nhật ${DB.updated.split('-').reverse().join('/')}. Xác nhận căn còn hàng trước khi chốt.</div>
+    <div class="qmsg" style="margin-top:12px;font-size:13px;color:var(--mute);background:#f6f2ea;border-radius:10px;padding:8px 10px">💬 Tin nhắn gửi kèm ảnh (tự chép sẵn, dán vào Zalo nếu chưa hiện): <b style="color:var(--ink)">${qMsg(u,p)}</b></div><div class="acts"><button type="button" class="btn b-gold" id="img" style="flex:1 1 100%">📷 Lưu ảnh báo giá gửi khách</button><button type="button" class="btn b-teal" id="cp">Sao chép tóm tắt</button>${ARIA?'':'<button type="button" class="btn b-ghost" id="lk">Link báo giá cho khách</button>'}<a class="btn b-zalo" id="zl" href="https://zalo.me/" target="_blank" rel="noopener">Mở Zalo</a></div>
+    <div class="warn">Số liệu tạm tính theo phiếu tính giá của CĐT${ARIA?' ('+AR.CSBH+')':''}, bảng hàng cập nhật ${DB.updated.split('-').reverse().join('/')}. Xác nhận căn còn hàng trước khi chốt.</div>
    </div>
   </div>
-  <div class="panel sec"><h3 style="font-size:16px">Vị trí căn</h3>${locHtml(u)}</div>
+  ${ARIA?'':`<div class="panel sec"><h3 style="font-size:16px">Vị trí căn</h3>${locHtml(u)}</div>
   ${vidHtml(u)}
   <div class="panel sec" id="cmU"></div>
-  <div class="panel inv sec" id="inv"></div>`;
+  <div class="panel inv sec" id="inv"></div>`}`;
   document.querySelectorAll('.meth').forEach(b=>b.onclick=()=>{mid=b.dataset.m;calc()});
-  {const lr=$('#lpr');if(lr){lr.oninput=()=>{LOAN=+lr.value;const q=PB.schedule(p,d0(),ttdc()),L=splitLoan(q,p);$('#lpv').textContent=LOAN+'%';$('#lk').textContent=F.vnd(L.K)+' đ';$('#lkp').textContent=(L.K/p.total*100).toFixed(1).replace('.',',')+'% tổng giá trị HĐ';$('#lb').textContent=F.vnd(L.B)+' đ';$('#lbp').textContent='Vay '+LOAN+'% giá trị căn (gồm VAT)'};lr.onchange=()=>{LOAN=+lr.value;calc()}}}
+  {const lr=$('#lpr');if(lr){lr.oninput=()=>{LOAN=+lr.value;const q=CALC.schedule(p,d0(),ttdc()),L=splitLoan(q,p);$('#lpv').textContent=LOAN+'%';$('#lk').textContent=F.vnd(L.K)+' đ';$('#lkp').textContent=(L.K/p.total*100).toFixed(1).replace('.',',')+'% tổng giá trị HĐ';$('#lb').textContent=F.vnd(L.B)+' đ';$('#lbp').textContent='Vay '+LOAN+'% giá trị căn (gồm VAT)'};lr.onchange=()=>{LOAN=+lr.value;calc()}}}
   $('#img').onclick=async e=>{const b=e.currentTarget;const msg=qMsg(u,p);try{navigator.clipboard&&navigator.clipboard.writeText(msg).catch(()=>{})}catch(err){}b.disabled=true;b.textContent='Đang tạo ảnh…';try{await PB_IMG.save(u,p,rows,T[ME]||T.hoang,toast,msg)}finally{b.disabled=false;b.textContent='📷 Lưu ảnh báo giá gửi khách'}};
   $('#cp').onclick=()=>copy(summary(u,p,rows),'Đã chép tóm tắt, dán vào Zalo cho khách');
-  $('#lk').onclick=()=>copy(qlink(u,p),'Đã chép link báo giá, gửi cho khách qua Zalo');
-  inv(u);cmUnit(u);
+  if(!ARIA)$('#lk').onclick=()=>copy(qlink(u,p),'Đã chép link báo giá, gửi cho khách qua Zalo');
+  if(!ARIA){inv(u);cmUnit(u)}
 }
 const PLAN={M:'plan_M_typical',P:'plan_P_typical'};
 function locHtml(u){const L=u.loc;const plan=u.t==='P'&&u.f==='05'?'plan_P_floor5':PLAN[u.t];
@@ -382,14 +396,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ci]'
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   if(mode==='zalo'){window.open('https://chat.zalo.me/','_blank','noopener');toast('Đã lưu ảnh '+name+', kéo ảnh vào khung chat Zalo để gửi')}else toast('Đã lưu ảnh '+name)}
  catch(err){toast('Không tạo được ảnh, thử lại')}finally{b.disabled=false;b.textContent=old}});
-function qMsg(u,p){const n=p.m.name;return `Em gửi anh/chị tính giá căn ${u.c} khi mình sử dụng phương án ${n.charAt(0).toLowerCase()+n.slice(1)}${p.m.id==="nh"?" "+LOAN+"%":""} ạ`}
+function qMsg(u,p){const n=p.m.name;return `Em gửi anh/chị tính giá căn ${u.c} khi mình sử dụng phương án ${n.charAt(0).toLowerCase()+n.slice(1)}${isLoan(p.m)?" "+LOAN+"%":""} ạ`}
 function vidHtml(u){const k=vidKey(u.k);if(!k)return '';const v=VIDS[k];
  return `<div class="panel sec"><h3 style="font-size:16px">Video căn hộ mẫu ${v[0]}</h3><div class="vid"><video src="${v[1]}" poster="${v[2]}" controls playsinline preload="none"></video>
   <div><div style="font-size:14px;color:var(--mute)">Video thực tế căn mẫu ${v[0]} (${v[3]}). Bấm lưu để gửi thẳng cho khách qua Zalo.</div>
   <div class="acts"><button type="button" class="btn b-gold" data-sv="${k}">⬇ Lưu video gửi khách</button></div></div></div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(b)saveVid(b.dataset.sv,b)});
 function summary(u,p,rows){const m=T[ME]||T.hoang;
-  return `PRIMA BAY HẠ LONG - BÁO GIÁ CĂN ${u.c}\n${u.k} · Tòa ${u.t} · Tầng ${u.f} · ${u.a} m² · View ${u.v||'-'}\nGiá niêm yết: ${F.vnd(u.p)} đ (gồm VAT)\nPhương thức: ${p.m.name}${p.rf?' + giới thiệu 2%':''}\nTổng giá trị HĐ: ${F.vnd(p.total)} đ (đã gồm VAT + bảo trì)\n\nLịch thanh toán:\n${rows.filter(r=>!r.ded).map(r=>`- ${r.n}: ${F.vnd(r.amt)} đ${r.date?' ('+F.date(r.date)+')':' (theo thông báo)'}`).join('\n')}\n\nXem chi tiết: ${qlink(u,p)}\nTư vấn: ${m.name} - ${F.phone(m.phone)}`}
+  return `${ARIA?'ARIA BAY':'PRIMA BAY HẠ LONG'} - BÁO GIÁ CĂN ${u.c}\n${u.k} · Tòa ${u.t} · Tầng ${u.f} · ${u.a} m²${ARIA&&!u.v?'':' · View '+(u.v||'-')}\nGiá niêm yết: ${F.vnd(u.p)} đ (gồm VAT)\nPhương thức: ${p.m.name}${p.rf?' + giới thiệu 2%':''}\nTổng giá trị HĐ: ${F.vnd(p.total)} đ (đã gồm VAT + bảo trì)\n\nLịch thanh toán:\n${rows.filter(r=>!r.ded).map(r=>`- ${r.n}: ${F.vnd(r.amt)} đ${r.date?' ('+F.date(r.date)+')':' (theo thông báo)'}`).join('\n')}\n\n${ARIA?'':'Xem chi tiết: '+qlink(u,p)+'\n'}Tư vấn: ${m.name} - ${F.phone(m.phone)}`}
 function qlink(u,p){const q=new URLSearchParams({c:u.c,m:p.m.id});if(p.rf)q.set('r','1');q.set('d',$('#d0').value||new Date().toISOString().slice(0,10));if(ttdc()!==1e8)q.set('tt',ttdc()/1e6);if(ME&&ME!=='hoang')q.set('ns',ME);return new URL('../bao-gia/?'+q,location.href).href}
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast(msg)}}
 
@@ -415,7 +429,7 @@ function inv(u){const el=$('#inv'),v=INV,price=u.p,loan=price*v.loan/100,own=pri
 async function boot(){
   gate();
   const n=new Date();$('#d0').value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-  DB=await (await fetch('../data/units.json',{cache:'no-cache'})).json();U=DB.units;
+  DB=await (await fetch(ARIA?'../data/aria.json':'../data/units.json',{cache:'no-cache'})).json();U=DB.units;
   $('#codes').innerHTML=U.map(u=>`<option value="${u.c}">`).join('');
   kpis();filters();renderList();addX();
   const c=new URLSearchParams(location.search).get('c');if(c)openUnit(c.toUpperCase());

@@ -8,15 +8,15 @@ function wrap(ctx,text,maxW){const w=text.split(' ');const out=[];let line='';fo
 async function render(u,p,rows,adv){
   await (document.fonts&&document.fonts.ready);
   const W=1080,P=56,IW=W-P*2;
-  const shown=rows;
+  const shown=rows, AR=p.proj==='ar', nL=p.lines?p.lines.length:1+(p.ck?1:0)+(p.rf?1:0);
   const yrs={};let tbg=0;for(const r of rows){if(!r.amt||r.ded)continue;if(r.date){const k=r.date.getFullYear();yrs[k]=(yrs[k]||0)+r.amt}else tbg+=r.amt}
   const yl=Object.keys(yrs).sort().map(k=>['Năm '+k,yrs[k]]);if(tbg)yl.push(['Khi bàn giao / cấp sổ',tbg,1]);
-  const H=360+350+(u.loc?440:0)+150+ (p.ck?1:0)*52+(p.rf?1:0)*52+7*52+40 + 90+shown.length*84+70 +(116+(yl.length+1)*56+62)+235;
+  const H=360+(AR?0:350)+(u.loc?440:0)+150+ nL*52+6*52+40 + 90+shown.length*84+70 +(116+(yl.length+1)*56+62)+235;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   x.fillStyle=C.bg;x.fillRect(0,0,W,H);
   // header
   x.fillStyle=C.deep;x.fillRect(0,0,W,330);
-  x.fillStyle=C.goldl;x.font=`600 26px ${FONT}`;x.fillText('PRIMA BAY · HALONG MARINA, BÃI CHÁY',P,74);
+  x.fillStyle=C.goldl;x.font=`600 26px ${FONT}`;x.fillText(AR?'ARIA BAY':'PRIMA BAY · HALONG MARINA, BÃI CHÁY',P,74);
   x.fillStyle='#fff';x.font=`500 64px ${SERIF}`;x.fillText('Báo giá căn '+u.c,P,152);
   x.fillStyle='#cfe0dc';x.font=`400 28px ${FONT}`;x.fillText(`${u.k} · Tòa ${u.t} · Tầng ${u.f} · ${u.a} m² thông thủy${u.v?' · View '+u.v:''}`,P,202);
   x.fillStyle=C.goldl;x.font=`600 26px ${FONT}`;x.fillText(p.m.name.toUpperCase()+(p.rf?' + GIỚI THIỆU 2%':''),P,262);
@@ -24,7 +24,7 @@ async function render(u,p,rows,adv){
   const save=u.p+u.p/1.1*0.02-p.total;
   if(save>0){x.textAlign='right';x.fillStyle='#9fe3c4';x.font=`600 26px ${FONT}`;x.fillText('Tiết kiệm ≈ '+F.tr(save),W-P,312);x.textAlign='left'}
   let y=360;
-  {const im=await load('../img/tongquan/01-hai-toa-chinh-dien.webp');if(im){const bh=300,s=Math.max(IW/im.width,bh/im.height),dw=im.width*s,dh=im.height*s;x.save();x.beginPath();x.roundRect(P,y,IW,bh,22);x.clip();x.drawImage(im,P+(IW-dw)/2,y+(bh-dh)*0.55,dw,dh);x.restore();
+  if(!AR){const im=await load('../img/tongquan/01-hai-toa-chinh-dien.webp');if(im){const bh=300,s=Math.max(IW/im.width,bh/im.height),dw=im.width*s,dh=im.height*s;x.save();x.beginPath();x.roundRect(P,y,IW,bh,22);x.clip();x.drawImage(im,P+(IW-dw)/2,y+(bh-dh)*0.55,dw,dh);x.restore();
    x.fillStyle=C.mute;x.font=`400 22px ${FONT}`;x.fillText('Phối cảnh dự án Prima Bay, Halong Marina, Bãi Cháy, Hạ Long.',P,y+bh+30);y+=bh+50;}}
   // location image
   if(u.loc){const im=await load('../img/chican/'+u.loc[2]+'.webp');if(im){
@@ -39,11 +39,12 @@ async function render(u,p,rows,adv){
   // price table
   const row=(l,v,col,b)=>{x.font=`${b?700:400} 28px ${FONT}`;x.fillStyle=b?C.teal:C.ink;x.fillText(l,P+24,y);x.textAlign='right';x.fillStyle=col||(b?C.teal:C.ink);x.fillText(v,W-P-24,y);x.textAlign='left';y+=52};
   const card=(h)=>{x.fillStyle='#fff';x.strokeStyle=C.line;x.lineWidth=2;x.beginPath();x.roundRect(P,y,IW,h,22);x.fill();x.stroke()};
-  const n1=6+(p.ck?1:0)+(p.rf?1:0);card(90+n1*52);
+  const n1=5+nL;card(90+n1*52);
   y+=58;x.fillStyle=C.ink;x.font=`700 32px ${FONT}`;x.fillText('Chi tiết giá',P+24,y);y+=56;
   row('Giá niêm yết (gồm VAT)',F.vnd(p.list));
-  row('Ưu đãi Early Bird 1%','− '+F.vnd(p.eb),'#9a7a3f');
-  if(p.ck)row(`Chiết khấu ${p.m.short.toLowerCase()} ${p.m.ck*100}%`,'− '+F.vnd(p.ck),'#9a7a3f');
+  if(p.lines)p.lines.forEach(([l,v])=>row(l,'− '+F.vnd(v),'#9a7a3f'));
+  else{row('Ưu đãi Early Bird 1%','− '+F.vnd(p.eb),'#9a7a3f');
+  if(p.ck)row(`Chiết khấu ${p.m.short.toLowerCase()} ${p.m.ck*100}%`,'− '+F.vnd(p.ck),'#9a7a3f');}
   if(p.rf)row('Ưu đãi khách được giới thiệu 2%','− '+F.vnd(p.rf),'#9a7a3f');
   row('Giá sau chiết khấu (chưa VAT)',F.vnd(p.net));
   row('Thuế VAT 10%',F.vnd(p.vat));
