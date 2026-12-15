@@ -30,7 +30,7 @@ function ss_() {
 function keys_() {
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('VAPID_D')) {
-    const N = N_; let d = 0n;
+    const N = N_; let d = B0_;
     while (!d) d = md_(b2n_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid() + Date.now())), N);
     const q = mulG_(d);
     p.setProperty('VAPID_D', b64u_(n2b_(d, 32)));
@@ -125,26 +125,33 @@ function vapidJwt_(aud, priv) {
 }
 
 /* ---- ES256 (P-256) cho chữ ký VAPID, viết tay bằng BigInt ---- */
-const P_ = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;
-const N_ = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
-const A_ = P_ - 3n;
-const GX_ = 0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n;
-const GY_ = 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n;
-function md_(a, m) { const r = a % m; return r < 0n ? r + m : r; }
-function inv_(a, m) { let t = 0n, nt = 1n, r = m, nr = md_(a, m); while (nr) { const q = r / nr; [t, nt] = [nt, t - q * nt]; [r, nr] = [nr, r - q * nr]; } return md_(t, m); }
-function jdbl_(p) { const [X, Y, Z] = p; if (!Y) return [0n, 1n, 0n];
-  const YY = md_(Y * Y, P_), S = md_(4n * X * YY, P_), ZZ = md_(Z * Z, P_), M = md_(3n * X * X + A_ * ZZ * ZZ, P_);
-  const X3 = md_(M * M - 2n * S, P_); return [X3, md_(M * (S - X3) - 8n * YY * YY, P_), md_(2n * Y * Z, P_)]; }
+const B0_ = BigInt(0);
+const B1_ = BigInt(1);
+const B2_ = BigInt(2);
+const B3_ = BigInt(3);
+const B4_ = BigInt(4);
+const B8_ = BigInt(8);
+const B255_ = BigInt(255);
+const P_ = BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff');
+const N_ = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+const A_ = P_ - B3_;
+const GX_ = BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296');
+const GY_ = BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5');
+function md_(a, m) { const r = a % m; return r < B0_ ? r + m : r; }
+function inv_(a, m) { let t = B0_, nt = B1_, r = m, nr = md_(a, m); while (nr) { const q = r / nr; [t, nt] = [nt, t - q * nt]; [r, nr] = [nr, r - q * nr]; } return md_(t, m); }
+function jdbl_(p) { const [X, Y, Z] = p; if (!Y) return [B0_, B1_, B0_];
+  const YY = md_(Y * Y, P_), S = md_(B4_ * X * YY, P_), ZZ = md_(Z * Z, P_), M = md_(B3_ * X * X + A_ * ZZ * ZZ, P_);
+  const X3 = md_(M * M - B2_ * S, P_); return [X3, md_(M * (S - X3) - B8_ * YY * YY, P_), md_(B2_ * Y * Z, P_)]; }
 function jadd_(p, q) { if (!p[2]) return q; if (!q[2]) return p;
   const Z1Z1 = md_(p[2] * p[2], P_), Z2Z2 = md_(q[2] * q[2], P_);
   const U1 = md_(p[0] * Z2Z2, P_), U2 = md_(q[0] * Z1Z1, P_), S1 = md_(p[1] * q[2] * Z2Z2, P_), S2 = md_(q[1] * p[2] * Z1Z1, P_);
-  if (U1 === U2) return S1 === S2 ? jdbl_(p) : [0n, 1n, 0n];
+  if (U1 === U2) return S1 === S2 ? jdbl_(p) : [B0_, B1_, B0_];
   const H = md_(U2 - U1, P_), R = md_(S2 - S1, P_), HH = md_(H * H, P_), HHH = md_(H * HH, P_), V = md_(U1 * HH, P_);
-  const X3 = md_(R * R - HHH - 2n * V, P_); return [X3, md_(R * (V - X3) - S1 * HHH, P_), md_(p[2] * q[2] * H, P_)]; }
-function mulG_(k) { let R = [0n, 1n, 0n], Q = [GX_, GY_, 1n]; while (k > 0n) { if (k & 1n) R = jadd_(R, Q); Q = jdbl_(Q); k >>= 1n; }
+  const X3 = md_(R * R - HHH - B2_ * V, P_); return [X3, md_(R * (V - X3) - S1 * HHH, P_), md_(p[2] * q[2] * H, P_)]; }
+function mulG_(k) { let R = [B0_, B1_, B0_], Q = [GX_, GY_, B1_]; while (k > B0_) { if (k & B1_) R = jadd_(R, Q); Q = jdbl_(Q); k >>= B1_; }
   const zi = inv_(R[2], P_), zi2 = md_(zi * zi, P_); return [md_(R[0] * zi2, P_), md_(R[1] * zi2 * zi, P_)]; }
-function b2n_(b) { let n = 0n; for (const x of b) n = (n << 8n) | BigInt(x & 255); return n; }
-function n2b_(n, len) { const o = []; for (let i = 0; i < len; i++) { o.unshift(Number(n & 255n)); n >>= 8n; } return o; }
+function b2n_(b) { let n = B0_; for (const x of b) n = (n << B8_) | BigInt(x & 255); return n; }
+function n2b_(n, len) { const o = []; for (let i = 0; i < len; i++) { o.unshift(Number(n & B255_)); n >>= B8_; } return o; }
 /* sha256(bytes)->bytes, hmac(keyBytes,dataBytes)->bytes, rnd()->string ngẫu nhiên: do môi trường cung cấp */
 function es256_(msgBytes, dBytes, sha256, hmac, rnd) {
   const d = b2n_(dBytes), e = md_(b2n_(sha256(msgBytes)), N_);
