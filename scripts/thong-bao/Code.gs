@@ -1,0 +1,159 @@
+/* THÔNG BÁO CĂN ĐÃ BÁN – app tính giá Prima Bay (dùng chung được cho app khác).
+   Cài: dán toàn bộ mã này → chọn hàm caiDat → Chạy (cho phép quyền) → Triển khai → Ứng dụng web (Tôi / Bất kỳ ai) → gửi link cho Claude.
+   Mã tự tạo khoá riêng (lưu trong dự án Apps Script của anh), tự tạo Google Sheet "Thông báo app - danh sách máy"
+   và cứ 10 phút xem bảng hàng 1 lần. Thông báo chỉ có mã căn + tên dự án. */
+const SITE = 'https://viethoangub9889-ux.github.io/primabay-halong/';
+const SOURCES = [['Prima Bay', 'prima', 'data/units.json'], ['Aria Bay', 'aria', 'data/aria.json']];
+const SOLD_APPS = ['pb-tinhgia', 'pb-tinhgia-thu'];
+const HOSTS = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
+
+function caiDat() {
+  ss_(); keys_();
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'xemCanBan') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('xemCanBan').timeBased().everyMinutes(10).create();
+  xemCanBan();
+  Logger.log('Xong. Sheet: ' + ss_().getUrl());
+}
+
+function ss_() {
+  const p = PropertiesService.getScriptProperties();
+  const id = p.getProperty('SHEET');
+  if (id) return SpreadsheetApp.openById(id);
+  const ss = SpreadsheetApp.create('Thông báo app - danh sách máy');
+  p.setProperty('SHEET', ss.getId());
+  const a = ss.getSheets()[0]; a.setName('Máy');
+  a.appendRow(['Thời gian', 'App', 'Mã NV', 'Tên', 'Endpoint', 'p256dh', 'auth', 'Thiết bị', 'Trạng thái']); a.setFrozenRows(1);
+  const b = ss.insertSheet('Căn đã báo');
+  b.appendRow(['Mã căn', 'Dự án', 'Thời gian']); b.setFrozenRows(1);
+  return ss;
+}
+function keys_() {
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('VAPID_D')) {
+    const N = N_; let d = 0n;
+    while (!d) d = md_(b2n_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid() + Date.now())), N);
+    const q = mulG_(d);
+    p.setProperty('VAPID_D', b64u_(n2b_(d, 32)));
+    p.setProperty('VAPID_PUB', b64u_([4].concat(n2b_(q[0], 32), n2b_(q[1], 32))));
+  }
+  return { d: p.getProperty('VAPID_D'), pub: p.getProperty('VAPID_PUB') };
+}
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function str_(v, n) { return String(v == null ? '' : v).slice(0, n); }
+function findRow_(sh, endpoint) { const v = sh.getDataRange().getValues(); for (let i = 1; i < v.length; i++) if (v[i][4] === endpoint) return i + 1; return 0; }
+
+function doPost(e) {
+  let b; try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false }); }
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const sh = ss_().getSheetByName('Máy');
+    if (b.action === 'sub') {
+      const s = b.sub || {}, k = s.keys || {};
+      if (!/^[a-z0-9-]{2,30}$/.test(b.app || '') || !HOSTS.test(s.endpoint || '') || !k.p256dh || !k.auth) return out_({ ok: false });
+      const row = [new Date(), b.app, str_(b.staff, 30), str_(b.name, 60), str_(s.endpoint, 600), str_(k.p256dh, 200), str_(k.auth, 60), str_(b.ua, 120), 'bật'];
+      const r = findRow_(sh, s.endpoint);
+      if (r) sh.getRange(r, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+      return out_({ ok: true });
+    }
+    if (b.action === 'unsub') { const r = findRow_(sh, b.endpoint); if (r) sh.getRange(r, 9).setValue('tắt'); return out_({ ok: true }); }
+    return out_({ ok: false });
+  } finally { lock.releaseLock(); }
+}
+
+/* ?vapid=1 : khoá công khai cho app.  ?latest=1 : nội dung thông báo mới nhất (điện thoại tự lấy khi có thông báo).
+   ?test=1 : gửi 1 thông báo thử tới máy đã bật ở BẢN THỬ (tối đa 1 lần / 2 phút). */
+function doGet(e) {
+  const q = e.parameter || {}, p = PropertiesService.getScriptProperties();
+  if (q.vapid) return out_({ key: keys_().pub });
+  if (q.latest) return out_(JSON.parse(p.getProperty('LAST') || '{}'));
+  if (q.test) {
+    const last = Number(p.getProperty('TEST_AT') || 0);
+    if (Date.now() - last < 120000) return out_({ ok: false, wait: true });
+    p.setProperty('TEST_AT', String(Date.now()));
+    return out_(guiThongBao_(['pb-tinhgia-thu'], { title: 'Prima Bay · thử thông báo', body: 'Thông báo căn đã bán đã hoạt động trên máy này.', da: 'prima' }));
+  }
+  return out_({ ok: true });
+}
+
+/* Chạy 10 phút/lần: so danh sách căn đã bán trên bảng hàng với danh sách đã báo. Lần đầu chỉ ghi nhận, không báo. */
+function xemCanBan() {
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  try {
+    const sh = ss_().getSheetByName('Căn đã báo');
+    const known = new Set(sh.getDataRange().getValues().slice(1).map(r => r[1] + '|' + r[0]));
+    const first = known.size === 0;
+    for (const [name, da, path] of SOURCES) {
+      const res = UrlFetchApp.fetch('https://raw.githubusercontent.com/viethoangub9889-ux/primabay-halong/main/' + path + '?t=' + Date.now(), { muteHttpExceptions: true });
+      if (res.getResponseCode() !== 200) continue;
+      const sold = (JSON.parse(res.getContentText()).soldLog || []).filter(c => !known.has(name + '|' + c));
+      if (!sold.length) continue;
+      sh.getRange(sh.getLastRow() + 1, 1, sold.length, 3).setValues(sold.map(c => [c, name, new Date()]));
+      if (first) continue;
+      const list = sold.slice(0, 8).join(', ') + (sold.length > 8 ? ' và ' + (sold.length - 8) + ' căn khác' : '');
+      guiThongBao_(SOLD_APPS, { title: name + ' · ' + sold.length + ' căn vừa bán', body: list + '. Bảng hàng đã cập nhật.', da: da });
+    }
+  } finally { lock.releaseLock(); }
+}
+
+function guiThongBao_(apps, msg) {
+  msg.id = String(Date.now());
+  PropertiesService.getScriptProperties().setProperty('LAST', JSON.stringify(msg));
+  const sh = ss_().getSheetByName('Máy'); const v = sh.getDataRange().getValues();
+  let ok = 0, gone = 0, fail = 0; const jwt = {}; const K = keys_();
+  for (let i = 1; i < v.length; i++) {
+    if (v[i][8] !== 'bật' || apps.indexOf(v[i][1]) < 0) continue;
+    const ep = v[i][4], aud = ep.match(/^https:\/\/[^/]+/)[0];
+    jwt[aud] = jwt[aud] || vapidJwt_(aud, K.d);
+    const r = UrlFetchApp.fetch(ep, { method: 'post', payload: '', muteHttpExceptions: true,
+      headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + jwt[aud] + ', k=' + K.pub } });
+    const c = r.getResponseCode();
+    if (c >= 200 && c < 300) ok++; else if (c === 404 || c === 410) { gone++; sh.getRange(i + 1, 9).setValue('hết hạn'); } else { fail++; Logger.log(c + ' ' + r.getContentText().slice(0, 200)); }
+  }
+  return { ok: true, sent: ok, gone: gone, fail: fail };
+}
+
+function b64u_(bytes) { return Utilities.base64EncodeWebSafe(bytes.map(x => (x & 255) > 127 ? (x & 255) - 256 : (x & 255))).replace(/=+$/, ''); }
+function vapidJwt_(aud, priv) {
+  const enc = s => b64u_(Utilities.newBlob(s).getBytes());
+  const head = enc(JSON.stringify({ typ: 'JWT', alg: 'ES256' })) + '.' + enc(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SITE }));
+  const d = Utilities.base64DecodeWebSafe(priv + '='.repeat((4 - priv.length % 4) % 4));
+  const sig = es256_(Utilities.newBlob(head).getBytes(), d,
+    b => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, b),
+    (k, b) => Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_256, b, k),
+    () => Utilities.getUuid());
+  return head + '.' + b64u_(sig);
+}
+
+/* ---- ES256 (P-256) cho chữ ký VAPID, viết tay bằng BigInt ---- */
+const P_ = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;
+const N_ = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+const A_ = P_ - 3n;
+const GX_ = 0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n;
+const GY_ = 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n;
+function md_(a, m) { const r = a % m; return r < 0n ? r + m : r; }
+function inv_(a, m) { let t = 0n, nt = 1n, r = m, nr = md_(a, m); while (nr) { const q = r / nr; [t, nt] = [nt, t - q * nt]; [r, nr] = [nr, r - q * nr]; } return md_(t, m); }
+function jdbl_(p) { const [X, Y, Z] = p; if (!Y) return [0n, 1n, 0n];
+  const YY = md_(Y * Y, P_), S = md_(4n * X * YY, P_), ZZ = md_(Z * Z, P_), M = md_(3n * X * X + A_ * ZZ * ZZ, P_);
+  const X3 = md_(M * M - 2n * S, P_); return [X3, md_(M * (S - X3) - 8n * YY * YY, P_), md_(2n * Y * Z, P_)]; }
+function jadd_(p, q) { if (!p[2]) return q; if (!q[2]) return p;
+  const Z1Z1 = md_(p[2] * p[2], P_), Z2Z2 = md_(q[2] * q[2], P_);
+  const U1 = md_(p[0] * Z2Z2, P_), U2 = md_(q[0] * Z1Z1, P_), S1 = md_(p[1] * q[2] * Z2Z2, P_), S2 = md_(q[1] * p[2] * Z1Z1, P_);
+  if (U1 === U2) return S1 === S2 ? jdbl_(p) : [0n, 1n, 0n];
+  const H = md_(U2 - U1, P_), R = md_(S2 - S1, P_), HH = md_(H * H, P_), HHH = md_(H * HH, P_), V = md_(U1 * HH, P_);
+  const X3 = md_(R * R - HHH - 2n * V, P_); return [X3, md_(R * (V - X3) - S1 * HHH, P_), md_(p[2] * q[2] * H, P_)]; }
+function mulG_(k) { let R = [0n, 1n, 0n], Q = [GX_, GY_, 1n]; while (k > 0n) { if (k & 1n) R = jadd_(R, Q); Q = jdbl_(Q); k >>= 1n; }
+  const zi = inv_(R[2], P_), zi2 = md_(zi * zi, P_); return [md_(R[0] * zi2, P_), md_(R[1] * zi2 * zi, P_)]; }
+function b2n_(b) { let n = 0n; for (const x of b) n = (n << 8n) | BigInt(x & 255); return n; }
+function n2b_(n, len) { const o = []; for (let i = 0; i < len; i++) { o.unshift(Number(n & 255n)); n >>= 8n; } return o; }
+/* sha256(bytes)->bytes, hmac(keyBytes,dataBytes)->bytes, rnd()->string ngẫu nhiên: do môi trường cung cấp */
+function es256_(msgBytes, dBytes, sha256, hmac, rnd) {
+  const d = b2n_(dBytes), e = md_(b2n_(sha256(msgBytes)), N_);
+  for (let i = 0; i < 50; i++) {
+    const seed = msgBytes.concat(Array.from(rnd() + rnd() + i, c => c.charCodeAt(0) & 255));
+    const k = md_(b2n_(hmac(dBytes, seed)), N_); if (!k) continue;
+    const r = md_(mulG_(k)[0], N_); if (!r) continue;
+    const s = md_(inv_(k, N_) * (e + r * d), N_); if (!s) continue;
+    return n2b_(r, 32).concat(n2b_(s, 32));
+  }
+  throw new Error('sign');
+}

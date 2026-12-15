@@ -1,7 +1,7 @@
 /* Thông báo căn đã bán (Web Push). Cấu hình: window.PB_PUSH={app,url,vapid}. Cần sw.js cùng thư mục với trang.
    iPhone: phải "Thêm vào MH chính" từ Safari (iOS 16.4+), mở app từ MH chính rồi bấm Bật. */
 (()=>{
-const C=window.PB_PUSH||{};if(!C.app||!C.vapid)return;
+const C=window.PB_PUSH||{};if(!C.app)return;
 const $=s=>document.querySelector(s);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -29,7 +29,8 @@ async function enable(){
     const r=await reg();await navigator.serviceWorker.ready;
     const p=await Notification.requestPermission();
     if(p!=='granted'){render();return}
-    const s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(C.vapid)});
+    const vk=C.vapid||(await (await fetch(C.url+'?vapid=1')).json()).key;
+    const s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(vk)});
     const res=await post({action:'sub',app:C.app,staff:m.key,name:m.name,sub:s.toJSON(),ua:navigator.userAgent.slice(0,120)});
     if(!res.ok)throw new Error('save');
     ls.set('pbn_on',C.app);render();
