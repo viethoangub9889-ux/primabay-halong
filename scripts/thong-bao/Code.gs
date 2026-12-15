@@ -4,7 +4,7 @@
    và cứ 10 phút xem bảng hàng 1 lần. Thông báo chỉ có mã căn + tên dự án. */
 const SITE = 'https://viethoangub9889-ux.github.io/primabay-halong/';
 const SOURCES = [['Prima Bay', 'prima', 'data/units.json'], ['Aria Bay', 'aria', 'data/aria.json']];
-const SOLD_APPS = ['pb-tinhgia', 'pb-tinhgia-thu'];
+const SOLD_APPS = ['pb-tinhgia'];
 const HOSTS = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
 
 function caiDat() {
@@ -61,7 +61,7 @@ function doPost(e) {
 }
 
 /* ?vapid=1 : khoá công khai cho app.  ?latest=1 : nội dung thông báo mới nhất (điện thoại tự lấy khi có thông báo).
-   ?test=1 : gửi 1 thông báo thử tới máy đã bật ở BẢN THỬ (tối đa 1 lần / 2 phút). */
+   ?test=1 : gửi 1 thông báo thử tới máy vừa bật gần nhất (tối đa 1 lần / 2 phút). */
 function doGet(e) {
   const q = e.parameter || {}, p = PropertiesService.getScriptProperties();
   if (q.vapid) return out_({ key: keys_().pub });
@@ -70,9 +70,18 @@ function doGet(e) {
     const last = Number(p.getProperty('TEST_AT') || 0);
     if (Date.now() - last < 120000) return out_({ ok: false, wait: true });
     p.setProperty('TEST_AT', String(Date.now()));
-    return out_(guiThongBao_(['pb-tinhgia-thu'], { title: 'Prima Bay · thử thông báo', body: 'Thông báo căn đã bán đã hoạt động trên máy này.', da: 'prima' }));
+    return out_(thuThongBao());
   }
   return out_({ ok: true });
+}
+
+/* Gửi 1 thông báo thử, chỉ tới máy vừa bật thông báo gần nhất (không gửi cả team). Chạy được ngay trong trình biên tập. */
+function thuThongBao() {
+  const v = ss_().getSheetByName('Máy').getDataRange().getValues();
+  let row = 0; for (let i = 1; i < v.length; i++) if (v[i][8] === 'bật' && (!row || new Date(v[i][0]) >= new Date(v[row][0]))) row = i;
+  if (!row) { Logger.log('Chưa có máy nào bật thông báo.'); return { ok: false, none: true }; }
+  const r = guiThongBao_([v[row][1]], { title: 'Prima Bay · thử thông báo', body: 'Thông báo căn đã bán đã hoạt động trên máy này.', da: 'prima' }, row);
+  Logger.log('Thử tới ' + v[row][3] + ' (' + v[row][1] + '): ' + JSON.stringify(r)); return r;
 }
 
 /* Chạy 10 phút/lần: so danh sách căn đã bán trên bảng hàng với danh sách đã báo. Lần đầu chỉ ghi nhận, không báo. */
@@ -95,13 +104,13 @@ function xemCanBan() {
   } finally { lock.releaseLock(); }
 }
 
-function guiThongBao_(apps, msg) {
+function guiThongBao_(apps, msg, chiDong) {
   msg.id = String(Date.now());
   PropertiesService.getScriptProperties().setProperty('LAST', JSON.stringify(msg));
   const sh = ss_().getSheetByName('Máy'); const v = sh.getDataRange().getValues();
   let ok = 0, gone = 0, fail = 0; const jwt = {}; const K = keys_();
   for (let i = 1; i < v.length; i++) {
-    if (v[i][8] !== 'bật' || apps.indexOf(v[i][1]) < 0) continue;
+    if (v[i][8] !== 'bật' || apps.indexOf(v[i][1]) < 0 || (chiDong && i !== chiDong)) continue;
     const ep = v[i][4], aud = ep.match(/^https:\/\/[^/]+/)[0];
     jwt[aud] = jwt[aud] || vapidJwt_(aud, K.d);
     const r = UrlFetchApp.fetch(ep, { method: 'post', payload: '', muteHttpExceptions: true,
