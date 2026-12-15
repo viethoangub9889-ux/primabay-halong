@@ -3,8 +3,13 @@
    Mã tự tạo khoá riêng (lưu trong dự án Apps Script của anh), tự tạo Google Sheet "Thông báo app - danh sách máy"
    và cứ 10 phút xem bảng hàng 1 lần. Thông báo chỉ có mã căn + tên dự án. */
 const SITE = 'https://viethoangub9889-ux.github.io/primabay-halong/';
-const SOURCES = [['Prima Bay', 'prima', 'data/units.json'], ['Aria Bay', 'aria', 'data/aria.json']];
-const SOLD_APPS = ['pb-tinhgia'];
+const RAW = 'https://raw.githubusercontent.com/viethoangub9889-ux/';
+/* [tên dự án, mã dự án, file bảng hàng, các app nhận thông báo] */
+const SOURCES = [
+  ['Prima Bay', 'prima', RAW + 'primabay-halong/main/data/units.json', ['pb-tinhgia']],
+  ['Aria Bay', 'aria', RAW + 'primabay-halong/main/data/aria.json', ['pb-tinhgia', 'aria-tinhgia']],
+  ['Aria Bay', 'aria', RAW + 'ariabay-halong/main/data/units.json', ['pb-tinhgia', 'aria-tinhgia']]
+];
 const HOSTS = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
 
 function caiDat() {
@@ -90,16 +95,18 @@ function xemCanBan() {
   try {
     const sh = ss_().getSheetByName('Căn đã báo');
     const known = new Set(sh.getDataRange().getValues().slice(1).map(r => r[1] + '|' + r[0]));
-    const first = known.size === 0;
-    for (const [name, da, path] of SOURCES) {
-      const res = UrlFetchApp.fetch('https://raw.githubusercontent.com/viethoangub9889-ux/primabay-halong/main/' + path + '?t=' + Date.now(), { muteHttpExceptions: true });
+    const props = PropertiesService.getScriptProperties();
+    for (const [name, da, url, apps] of SOURCES) {
+      const res = UrlFetchApp.fetch(url + '?t=' + Date.now(), { muteHttpExceptions: true });
       if (res.getResponseCode() !== 200) continue;
       const sold = (JSON.parse(res.getContentText()).soldLog || []).filter(c => !known.has(name + '|' + c));
+      const first = !props.getProperty('SEEN ' + url); props.setProperty('SEEN ' + url, '1');
       if (!sold.length) continue;
       sh.getRange(sh.getLastRow() + 1, 1, sold.length, 3).setValues(sold.map(c => [c, name, new Date()]));
+      sold.forEach(c => known.add(name + '|' + c));
       if (first) continue;
       const list = sold.slice(0, 8).join(', ') + (sold.length > 8 ? ' và ' + (sold.length - 8) + ' căn khác' : '');
-      guiThongBao_(SOLD_APPS, { title: name + ' · ' + sold.length + ' căn vừa bán', body: list + '. Bảng hàng đã cập nhật.', da: da });
+      guiThongBao_(apps, { title: name + ' · ' + sold.length + ' căn vừa bán', body: list + '. Bảng hàng đã cập nhật.', da: da });
     }
   } finally { lock.releaseLock(); }
 }
