@@ -162,6 +162,8 @@ header .me button{border-color:var(--line);color:var(--teal);background:#fff}
 .loan .lc{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.loan .lc button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}.loan .lc button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .loan .ls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.loan .ls div{border-radius:12px;padding:10px;background:#f6f2ea}.loan .ls div.nh{background:#e8f0fb}
 .loan .ls span{display:block;font-size:12.5px;color:var(--mute)}.loan .ls b{display:block;font-size:16.5px;margin-top:2px}.loan .ls small{font-size:11.5px;color:var(--mute)}
+.pfb{position:absolute;background:rgba(224,38,27,.45);outline:3px solid #e0261b;animation:pcb 1s ease-in-out infinite}
+@keyframes pcb{0%,100%{opacity:1}50%{opacity:.35}}
 </style>
 </head>
 <body>
@@ -376,10 +378,10 @@ function calc(){
   if(!ARIA)$('#lk').onclick=()=>copy(qlink(u,p),'Đã chép link báo giá, gửi cho khách qua Zalo');
   if(!ARIA){inv(u);cmUnit(u)}
 }
-const PLAN={M:'plan_M_typical',P:'plan_P_typical'};
+const PLAN={M:'plan_M_typical',P:'plan_P_typical'};const PW={plan_M_typical:[1049,710],plan_P_typical:[1890,1230],plan_P_floor5:[1890,1230]};
 function locHtml(u){const L=u.loc;const plan=u.t==='P'&&u.f==='05'?'plan_P_floor5':PLAN[u.t];
  return `<div class="loc">${u.x&&!u.ni?`<figure><a href="../img/quy/${u.c.toLowerCase()}.webp" target="_blank" rel="noopener"><img src="../img/quy/${u.c.toLowerCase()}.webp" alt="Chỉ căn ${u.c}"></a><figcaption>Ảnh chỉ căn ${u.c} (quỹ độc quyền). Bấm để phóng to.</figcaption><div class="acts" style="margin-top:8px"><button type="button" class="btn b-gold" data-ci="${u.c}" data-cm="save">📷 Lưu ảnh chỉ căn</button><button type="button" class="btn b-zalo" data-ci="${u.c}" data-cm="zalo">Gửi Zalo cho khách</button></div></figure>`:''}${L?`<figure><div class="pin"><img src="../img/chican/${L[2]}.webp" alt="Vị trí căn ${u.c} trên phối cảnh"><i class="dot" style="left:${L[0]*100}%;top:${L[1]*100}%"></i></div><figcaption>Chấm đỏ: vị trí tương đối của căn ${u.c} (tầng ${u.f}) trên phối cảnh.</figcaption></figure>`:''}
- <figure><a href="../img/chican/${plan}.webp" target="_blank" rel="noopener"><img src="../img/chican/${plan}.webp" alt="Mặt bằng tòa ${u.t}" loading="lazy"></a><figcaption>Mặt bằng ${u.t==='P'&&u.f==='05'?'tầng 5':'tầng điển hình'} tòa ${u.t}: tìm nhãn ${u.c.replace(/-\w+-/,'-'+(u.t==='P'&&u.f==='05'?'05':'xx')+'-')} trên mặt bằng. Bấm để phóng to.</figcaption></figure></div>`}
+ <figure><a href="../img/chican/${plan}.webp" target="_blank" rel="noopener" class="pin">${false?`<img src="../img/chican/${plan}.webp" alt="Mặt bằng tòa ${u.t}" loading="lazy"><i class="pfb" style="left:${u.pf[1]/PW[plan][0]*100}%;top:${u.pf[2]/PW[plan][1]*100}%;width:${(u.pf[3]-u.pf[1])/PW[plan][0]*100}%;height:${(u.pf[4]-u.pf[2])/PW[plan][1]*100}%"></i>`:`<img src="../img/chican/${plan}.webp" alt="Mặt bằng tòa ${u.t}" loading="lazy">`}</a><figcaption>Mặt bằng ${u.t==='P'&&u.f==='05'?'tầng 5':'tầng điển hình'} tòa ${u.t}: tìm nhãn ${u.c.replace(/-\w+-/,'-'+(u.t==='P'&&u.f==='05'?'05':'xx')+'-')} trên mặt bằng. Bấm để phóng to.</figcaption></figure>${L?`<div class="acts" style="margin-top:4px"><button type="button" class="btn b-gold" data-ci="${u.c}" data-ck="loc" data-cm="save">📷 Lưu ảnh vị trí căn</button><button type="button" class="btn b-zalo" data-ci="${u.c}" data-ck="loc" data-cm="zalo">Gửi Zalo cho khách</button></div>`:''}</div>`}
 const VIDS={studio:['Studio','../video/can-mau-studio.mp4','../video/can-mau-studio.jpg','52 giây'],'2pn':['2 phòng ngủ','../video/can-mau-2pn.mp4','../video/can-mau-2pn.jpg','25 giây']};
 const vidKey=k=>k==='2PN'?'2pn':(k==='Studio'||k==='Studio+')?'studio':null;
 async function saveVid(key,btn){const v=VIDS[key];const old=btn.textContent;btn.disabled=true;btn.textContent='Đang tải video…';
@@ -387,9 +389,20 @@ async function saveVid(key,btn){const v=VIDS[key];const old=btn.textContent;btn.
   if(navigator.canShare&&navigator.canShare({files:[file]})&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({files:[file],title:'Video căn mẫu '+v[0]+' Prima Bay'})}catch(e){}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Đã lưu video '+name)}}
  catch(e){toast('Không tải được video, thử lại')}finally{btn.disabled=false;btn.textContent=old}}
-async function ciBlob(c){const im=new Image();im.src='../img/quy/'+c.toLowerCase()+'.webp';await im.decode();const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);return [cv,await new Promise(r=>cv.toBlob(r,'image/jpeg',.92))]}
+function ldImg(src){const im=new Image();im.src=src;return im.decode().then(()=>im)}
+async function locCanvas(u){const L=u.loc,plan=u.t==='P'&&u.f==='05'?'plan_P_floor5':PLAN[u.t];const [a,b]=await Promise.all([ldImg('../img/chican/'+L[2]+'.webp'),ldImg('../img/chican/'+plan+'.webp')]);
+ const W=1080,P=40,IW=W-2*P,ha=Math.round(a.naturalHeight*IW/a.naturalWidth),hb=Math.round(b.naturalHeight*IW/b.naturalWidth);const H=195+ha+60+hb+120;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ x.fillStyle='#1f4a4a';x.font='600 26px system-ui,sans-serif';x.fillText('PRIMA BAY HẠ LONG · VỊ TRÍ CĂN',P,58);x.fillStyle='#16302f';x.font='700 54px system-ui,sans-serif';x.fillText('Căn '+u.c,P,120);
+ x.fillStyle='#5b6b6a';x.font='26px system-ui,sans-serif';const sub=[u.k,'Tòa '+u.t,'Tầng '+u.f,u.a+' m²',u.v?'View '+u.v:''].filter(Boolean).join(' · ');x.fillText(sub,P,166);
+ let y=195;x.drawImage(a,P,y,IW,ha);const cx=P+L[0]*IW,cy=y+L[1]*ha;x.beginPath();x.arc(cx,cy,30,0,7);x.fillStyle='rgba(224,38,27,.28)';x.fill();x.beginPath();x.arc(cx,cy,17,0,7);x.fillStyle='#fff';x.fill();x.beginPath();x.arc(cx,cy,12,0,7);x.fillStyle='#e0261b';x.fill();
+ y+=ha+20;x.fillStyle='#5b6b6a';x.font='24px system-ui,sans-serif';x.fillText('Chấm đỏ: vị trí tương đối của căn trên phối cảnh dự án.',P,y+16);y+=40;
+ x.drawImage(b,P,y,IW,hb);if(false){const k=IW/b.naturalWidth,rx=P+u.pf[1]*k,ry=y+u.pf[2]*k,rw=(u.pf[3]-u.pf[1])*k,rh=(u.pf[4]-u.pf[2])*k;x.fillStyle='rgba(224,38,27,.45)';x.fillRect(rx,ry,rw,rh);x.lineWidth=5;x.strokeStyle='#e0261b';x.strokeRect(rx,ry,rw,rh)}
+ y+=hb+40;x.fillStyle='#5b6b6a';x.font='24px system-ui,sans-serif';x.fillText('Mặt bằng '+(u.t==='P'&&u.f==='05'?'tầng 5':'tầng điển hình')+' tòa '+u.t+': căn '+u.c+' là nhãn '+u.c.replace(/-\w+-/,'-'+(u.t==='P'&&u.f==='05'?'05':'xx')+'-')+' trên mặt bằng.',P,y);
+ x.font='20px system-ui,sans-serif';x.fillText('Phối cảnh, mặt bằng minh họa của CĐT, mang tính tham khảo.',P,y+40);return cv}
+async function ciBlob(c,k){if(k==='loc'){const u=(cur&&cur.c===c)?cur:(typeof U!=='undefined'?U.find(z=>z.c===c):cur);const cv=await locCanvas(u);return [cv,await new Promise(r=>cv.toBlob(r,'image/jpeg',.92))]}const im=new Image();im.src='../img/quy/'+c.toLowerCase()+'.webp';await im.decode();const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);return [cv,await new Promise(r=>cv.toBlob(r,'image/jpeg',.92))]}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ci]');if(!b)return;const c=b.dataset.ci,mode=b.dataset.cm,old=b.textContent;b.disabled=true;b.textContent='Đang chuẩn bị ảnh…';
- try{const [cv,blob]=await ciBlob(c);const name='chi-can-'+c+'.jpg';const file=new File([blob],name,{type:'image/jpeg'});
+ try{const [cv,blob]=await ciBlob(c,b.dataset.ck);const name=(b.dataset.ck==='loc'?'vi-tri-can-':'chi-can-')+c+'.jpg';const file=new File([blob],name,{type:'image/jpeg'});
   const mob=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
   if(mob&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Chỉ căn '+c+' Prima Bay'})}catch(err){}if(mode==='zalo')toast('Chọn Zalo trong bảng chia sẻ để gửi khách');return}
   if(mode==='zalo'&&navigator.clipboard&&window.ClipboardItem){try{const png=await new Promise(r=>cv.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);window.open('https://chat.zalo.me/','_blank','noopener');toast('Đã chép ảnh chỉ căn, mở Zalo rồi dán (Ctrl+V) vào khung chat');return}catch(err){}}
