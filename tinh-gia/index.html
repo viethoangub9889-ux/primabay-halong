@@ -248,10 +248,13 @@ const sha=async s=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder
 let ME=null;
 // Dự án: Prima Bay (mặc định) hoặc Aria Bay. ?da=aria|prima, mã căn dạng M-05-03A / S-12-24 tự nhận là Aria.
 const PJ=(()=>{const q=new URLSearchParams(location.search);let v=q.get('da');const c=q.get('c');if(!v&&c)v=/^[MS]-/i.test(c)?'aria':'prima';if(!v)v=store.get('pb_proj')||'prima';return v==='aria'?'ar':'pb'})();
+// Aria Bay dùng app tính giá Aria Bay riêng của anh Hoàng (bảng hàng đầy đủ): chuyển sang đó, giữ mã căn nếu có.
+const ARIA_APP='https://viethoangub9889-ux.github.io/ariabay-halong/tinh-gia/';
+if(PJ==='ar'){store.set('pb_proj','prima');const q=new URLSearchParams(location.search);q.delete('da');location.replace(ARIA_APP+(q.toString()?'?'+q:''));throw new Error('chuyển sang app Aria Bay')}
 const ARIA=PJ==='ar', CALC=ARIA?AR:PB, PNAME=ARIA?'Aria Bay':'Prima Bay';
 store.set('pb_proj',ARIA?'aria':'prima');
 const isLoan=m=>!!(m.loan||m.id==='nh');
-document.querySelectorAll('#proj button').forEach(b=>{b.setAttribute('aria-pressed',(b.dataset.pj==='aria')===ARIA);b.onclick=()=>{if((b.dataset.pj==='aria')===ARIA)return;store.set('pb_proj',b.dataset.pj);location.href=location.pathname+'?da='+b.dataset.pj}});
+document.querySelectorAll('#proj button').forEach(b=>{b.setAttribute('aria-pressed',(b.dataset.pj==='aria')===ARIA);b.onclick=()=>{if(b.dataset.pj==='aria'){location.href=ARIA_APP;return}if((b.dataset.pj==='aria')===ARIA)return;store.set('pb_proj',b.dataset.pj);location.href=location.pathname+'?da='+b.dataset.pj}});
 if(ARIA){document.title='Tính giá Aria Bay';$('#h1').textContent='Aria Bay · Bảng hàng & tính giá';$('#ref').closest('.row').hidden=true;
  $('#q').placeholder='VD: M-05-03A, S-12';$('#code').placeholder='VD: M-05-03A';const tq=document.querySelector('[data-tab=tq]');if(tq)tq.hidden=true}
 const VCLS={'Biển & bến du thuyền':'v-bien','Hồ nhạc nước':'v-ho','Hoàng Quốc Việt':'v-hqv','QL18 chéo biển':'v-ql','Nội khu':'v-nk'};
