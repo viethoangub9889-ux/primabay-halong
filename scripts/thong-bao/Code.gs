@@ -4,11 +4,11 @@
    và cứ 10 phút xem bảng hàng 1 lần. Thông báo chỉ có mã căn + tên dự án. */
 const SITE = 'https://viethoangub9889-ux.github.io/primabay-halong/';
 const RAW = 'https://raw.githubusercontent.com/viethoangub9889-ux/';
-/* [tên dự án, mã dự án, file bảng hàng, các app nhận thông báo] */
+/* [tên dự án, mã dự án, file bảng hàng, các app nhận thông báo]. Aria: đọc bảng của app Aria trước (có tên đại lý). */
 const SOURCES = [
   ['Prima Bay', 'prima', RAW + 'primabay-halong/main/data/units.json', ['pb-tinhgia']],
-  ['Aria Bay', 'aria', RAW + 'primabay-halong/main/data/aria.json', ['pb-tinhgia', 'aria-tinhgia']],
-  ['Aria Bay', 'aria', RAW + 'ariabay-halong/main/data/units.json', ['pb-tinhgia', 'aria-tinhgia']]
+  ['Aria Bay', 'aria', RAW + 'ariabay-halong/main/data/units.json', ['pb-tinhgia', 'aria-tinhgia']],
+  ['Aria Bay', 'aria', RAW + 'primabay-halong/main/data/aria.json', ['pb-tinhgia', 'aria-tinhgia']]
 ];
 /* Quỹ độc quyền: [tên, mảng căn trong app, danh sách người xem được]. Căn rời quỹ -> chỉ báo những người xem được quỹ đó. */
 const INDEX = RAW + 'primabay-halong/main/tinh-gia/index.html';
