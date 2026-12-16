@@ -96,46 +96,125 @@ function thuThongBao() {
   Logger.log('Thử tới ' + v[row][3] + ' (' + v[row][1] + '): ' + JSON.stringify(r)); return r;
 }
 
-/* Chạy 10 phút/lần: so danh sách căn đã bán trên bảng hàng với danh sách đã báo. Lần đầu chỉ ghi nhận, không báo. */
+/* Chạy 10 phút/lần: đọc tin bảng hàng (ev: đại lý nào bán, ở giỏ nào; căn mới thêm) + quỹ độc quyền.
+   Mỗi máy nhận 1 thông báo gộp mỗi lượt. Lần đầu mỗi nguồn chỉ ghi nhận, không báo. */
 function xemCanBan() {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
   try {
     const sh = ss_().getSheetByName('Căn đã báo');
     const known = new Set(sh.getDataRange().getValues().slice(1).map(r => r[1] + '|' + r[0]));
     const props = PropertiesService.getScriptProperties();
-    try { xemQuy_(props); } catch (x) { Logger.log('Quỹ: ' + x); }
+    const tin = [], rows = []; let prima = null;
     for (const [name, da, url, apps] of SOURCES) {
       const res = UrlFetchApp.fetch(url + '?t=' + Date.now(), { muteHttpExceptions: true });
       if (res.getResponseCode() !== 200) continue;
-      const sold = (JSON.parse(res.getContentText()).soldLog || []).filter(c => !known.has(name + '|' + c));
+      const j = JSON.parse(res.getContentText()); if (da === 'prima') prima = j;
+      const items = [];
+      for (const e of (j.ev || [])) {
+        const col = e.k === 'them' ? name + '|them' : name;
+        if (!e.c || known.has(col + '|' + e.c)) continue;
+        known.add(col + '|' + e.c); rows.push([e.c, col, new Date()]); items.push(e);
+      }
+      for (const c of (j.soldLog || [])) {
+        if (known.has(name + '|' + c)) continue;
+        known.add(name + '|' + c); rows.push([c, name, new Date()]); items.push({ k: 'ban', c: c, dl: (j.dl || {})[c] || '', g: '' });
+      }
       const first = !props.getProperty('SEEN ' + url); props.setProperty('SEEN ' + url, '1');
-      if (!sold.length) continue;
-      sh.getRange(sh.getLastRow() + 1, 1, sold.length, 3).setValues(sold.map(c => [c, name, new Date()]));
-      sold.forEach(c => known.add(name + '|' + c));
-      if (first) continue;
-      const list = sold.slice(0, 8).join(', ') + (sold.length > 8 ? ' và ' + (sold.length - 8) + ' căn khác' : '');
-      guiThongBao_(apps, { title: name + ' · ' + sold.length + ' căn vừa bán', body: list + '. Bảng hàng đã cập nhật.', da: da });
+      if (!first && items.length) tin.push(Object.assign({ apps: apps, da: da, name: name }, cau_(name, items)));
     }
+    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, 3).setValues(rows);
+    try { xemQuy_(props, tin, prima); } catch (x) { Logger.log('Quỹ: ' + x); }
+    if (tin.length) gui_(tin);
   } finally { lock.releaseLock(); }
 }
 
-/* Căn rời quỹ độc quyền (bán, khoá hoặc bỏ khỏi quỹ): so danh sách căn quỹ trong app với lần trước. Lần đầu chỉ ghi nhận. */
-function xemQuy_(props) {
+/* Câu thông báo theo mẫu anh Hoàng: "Đại lý MVL vừa bán 1 căn M2-16-24 tại Giỏ hàng chung (GHC) Prima Bay." */
+function ds_(cs) { return cs.length + ' căn ' + cs.slice(0, 6).join(', ') + (cs.length > 6 ? ' và ' + (cs.length - 6) + ' căn khác' : ''); }
+function ngan_(g) { return g === 'Giỏ hàng chung (GHC)' ? 'GHC' : g; }
+function cau_(name, items, quy) {
+  const nhom = {}, order = [];
+  for (const e of items) { const k = e.k + '|' + (e.dl || '') + '|' + (e.g || ''); if (!nhom[k]) { nhom[k] = []; order.push(k); } nhom[k].push(e); }
+  const lines = []; let them = false, du = true;
+  for (const k of order) {
+    const L = nhom[k], e = L[0], cs = L.map(x => x.c), n = cs.length;
+    const noi = quy ? quy : ((e.g ? e.g + ' ' : '') + name);
+    if (e.k === 'them') {
+      them = true; if (L.some(x => x.nl)) du = false;
+      const ai = quy ? quy : ((e.g ? ngan_(e.g) + ' ' : '') + name);
+      lines.push({ t: ai + ' thêm ' + n + ' căn', b: ai + ' đã thêm ' + ds_(cs) + '.' });
+    } else if (e.dl && /^lock$/i.test(e.dl)) {
+      lines.push({ t: 'CĐT vừa khoá ' + n + ' căn', b: 'CĐT vừa khoá ' + ds_(cs) + ' tại ' + noi + '.' });
+    } else if (e.dl) {
+      lines.push({ t: 'Đại lý ' + e.dl + ' vừa bán ' + n + ' căn', b: 'Đại lý ' + e.dl + ' vừa bán ' + ds_(cs) + ' tại ' + noi + '.' });
+    } else if (quy) {
+      lines.push({ t: quy + ' bỏ ' + n + ' căn', b: quy + ' vừa bỏ ' + ds_(cs) + ' (đã bán hoặc khoá).' });
+    } else {
+      lines.push({ t: n + ' căn vừa bán', b: noi + ' vừa bán ' + ds_(cs) + '.' });
+    }
+  }
+  return { lines: lines, them: them, du: du };
+}
+
+/* Quỹ độc quyền: so danh sách căn quỹ trong app với lần trước; căn rời quỹ / căn mới vào quỹ.
+   Tên đại lý lấy từ cột Đại lý của bảng hàng CĐT (dl), không có thì ghi "đã bán hoặc khoá". Chỉ báo người xem được quỹ. */
+function xemQuy_(props, tin, prima) {
   const res = UrlFetchApp.fetch(INDEX + '?t=' + Date.now(), { muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) return;
-  const html = res.getContentText();
+  const html = res.getContentText(), dl = (prima && prima.dl) || {};
+  const coLoc = new Set(((prima && prima.units) || []).filter(u => u.loc).map(u => u.c));
   for (const [name, arr, ok] of FUNDS) {
-    const codes = mang_(html, arr).map(x => x.c).filter(Boolean);
+    const list = mang_(html, arr), codes = list.map(x => x.c).filter(Boolean);
     const nv = ((html.match(new RegExp('\\b' + ok + '=\\[([^\\]]*)\\]')) || [])[1] || '').match(/[a-z0-9]+/g) || [];
     if (!codes.length || !nv.length) continue;
     const key = 'QUY ' + arr, prev = props.getProperty(key);
     props.setProperty(key, JSON.stringify(codes));
     if (!prev) continue;
-    const now = new Set(codes), gone = JSON.parse(prev).filter(c => !now.has(c));
-    if (!gone.length) continue;
-    const list = gone.slice(0, 8).join(', ') + (gone.length > 8 ? ' và ' + (gone.length - 8) + ' căn khác' : '');
-    guiThongBao_(['pb-tinhgia'], { title: name + ' · ' + gone.length + ' căn ra khỏi quỹ', body: list + ' (đã bán hoặc khoá). Bảng hàng đã cập nhật.', da: 'prima' }, 0, nv);
+    const old = new Set(JSON.parse(prev)), now = new Set(codes);
+    const items = [...old].filter(c => !now.has(c)).map(c => ({ k: 'ban', c: c, dl: dl[c] || '' }))
+      .concat(list.filter(x => x.c && !old.has(x.c)).map(x => ({ k: 'them', c: x.c, nl: (x.loc || coLoc.has(x.c)) ? 0 : 1 })));
+    if (items.length) tin.push(Object.assign({ apps: ['pb-tinhgia'], da: 'prima', name: 'Prima Bay', nv: nv }, cau_('Prima Bay', items, name)));
   }
+}
+
+/* Gộp mọi tin của lượt này thành 1 thông báo cho mỗi máy (điện thoại chỉ lấy được tin gần nhất của máy mình). */
+function gop_(T) {
+  const lines = [].concat(...T.map(x => x.lines)), names = [...new Set(T.map(x => x.name))];
+  const them = T.some(x => x.them), du = T.every(x => x.du);
+  const tail = them ? (du ? 'Đã cập nhật vào bảng hàng đầy đủ chỉ căn và phiếu tính giá.' : 'Đã cập nhật vào bảng hàng và phiếu tính giá.') : 'Bảng hàng đã được cập nhật.';
+  const body = lines.slice(0, 6).map(l => l.b).join('\n') + (lines.length > 6 ? '\nVà ' + (lines.length - 6) + ' cập nhật khác.' : '') + '\n' + tail;
+  const title = names.join(' + ') + ' · ' + (lines.length === 1 ? lines[0].t : lines.length + ' cập nhật bảng hàng');
+  return { title: title, body: body, da: T[0].da };
+}
+function gui_(tin, thu) {
+  const sh = ss_().getSheetByName('Máy'), v = sh.getDataRange().getValues();
+  if (v[0][9] !== 'Tin gần nhất') sh.getRange(1, 10).setValue('Tin gần nhất');
+  const chung = tin.filter(x => !x.nv);
+  if (chung.length) { const m = gop_(chung); m.id = String(Date.now()); PropertiesService.getScriptProperties().setProperty('LAST', JSON.stringify(m)); }
+  const K = keys_(), jwt = {}; let ok = 0, gone = 0, fail = 0;
+  for (let i = 1; i < v.length; i++) {
+    if (v[i][8] !== 'bật') continue;
+    const T = tin.filter(x => x.apps.indexOf(v[i][1]) >= 0 && (!x.nv || x.nv.indexOf(String(v[i][2])) >= 0));
+    if (!T.length) continue;
+    const msg = gop_(T); msg.id = String(Date.now()); if (thu) msg.title = 'THỬ · ' + msg.title;
+    sh.getRange(i + 1, 10).setValue(JSON.stringify(msg));
+    const ep = v[i][4], aud = ep.match(/^https:\/\/[^/]+/)[0];
+    jwt[aud] = jwt[aud] || vapidJwt_(aud, K.d);
+    const r = UrlFetchApp.fetch(ep, { method: 'post', payload: '', muteHttpExceptions: true,
+      headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + jwt[aud] + ', k=' + K.pub } });
+    const c = r.getResponseCode();
+    if (c >= 200 && c < 300) ok++; else if (c === 404 || c === 410) { gone++; sh.getRange(i + 1, 9).setValue('hết hạn'); } else { fail++; Logger.log(c + ' ' + r.getContentText().slice(0, 200)); }
+  }
+  Logger.log(JSON.stringify({ sent: ok, gone: gone, fail: fail })); return { sent: ok, gone: gone, fail: fail };
+}
+
+/* Gửi thử mẫu tin mới, chỉ tới máy của anh Hoàng (mã NV hoang). Chạy trong trình biên tập. */
+function thuMauMoi() {
+  const me = ['hoang'], apps = ['pb-tinhgia', 'aria-tinhgia'];
+  const tin = [
+    Object.assign({ apps: apps, da: 'prima', name: 'Prima Bay', nv: me }, cau_('Prima Bay', [{ k: 'ban', c: 'M2-16-24', dl: 'MVL', g: 'Giỏ hàng chung (GHC)' }, { k: 'them', c: 'M2-16-24', g: 'Giỏ hàng chung (GHC)' }])),
+    Object.assign({ apps: apps, da: 'prima', name: 'Prima Bay', nv: me }, cau_('Prima Bay', [{ k: 'ban', c: 'M1-09-19', dl: '' }], 'Quỹ độc quyền THT'))
+  ];
+  const r = gui_(tin, true); Logger.log('Thử mẫu mới: ' + JSON.stringify(r)); return r;
 }
 function mang_(html, name) {
   const i = html.indexOf('const ' + name + '=['); if (i < 0) return [];
