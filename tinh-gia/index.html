@@ -92,7 +92,9 @@ tr.ded td{color:#9aa7a4}
 .bank{font-size:11px;background:#e3f0fb;color:#1f5d8c;border-radius:6px;padding:0 6px;margin-left:4px}
 .years{display:grid;gap:8px;margin-top:8px}
 .yr{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
-.yr .bar{height:10px;border-radius:6px;background:#eef3f1;overflow:hidden}.yr .bar i{display:block;height:100%;background:var(--teal)}
+.yr .bar{height:10px;border-radius:6px;background:#eef3f1;overflow:hidden;display:flex}.yr .bar i{display:block;height:100%;background:var(--teal)}.yr .bar i.nh{background:#3b78a8}
+.yr .sp{grid-column:2/4;margin-top:-4px;font-size:12.5px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 12px}.yr .sp em{font-style:normal;font-weight:600;color:var(--ink)}.yr .sp .bk em{color:#1f5d8c}
+.ylg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:4px}.ylg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--teal)}.ylg i.nh{background:#3b78a8}
 .yr b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .warn{font-size:12px;color:var(--goldd);margin-top:8px}
@@ -341,8 +343,9 @@ function calc(){
   if(!all.some(x=>x.m.id===mid))mid='95';
   const p=all.find(x=>x.m.id===mid), rows=CALC.schedule(p,d0(),ttdc());
   const LN=isLoan(p.m)?splitLoan(rows,p):null;
-  const years={};const D=d0();rows.forEach(r=>{if(!r.amt)return;let y;if(r.date){y=new Date(r.date).getFullYear()}else y="bg";years[y]=(years[y]||0)+r.amt});
+  const years={},ybk={};rows.forEach(r=>{if(!r.amt||r.ded)return;let y;if(r.date){y=new Date(r.date).getFullYear()}else y="bg";years[y]=(years[y]||0)+r.amt;if(r.bank)ybk[y]=(ybk[y]||0)+r.amt});
   const yk=Object.keys(years).filter(k=>k!=='bg').sort((a,b)=>a-b);const ymax=Math.max(...Object.values(years));
+  const yrow=(y,l,gold)=>{const t=years[y],b=LN?(ybk[y]||0):0,k=t-b;return `<div class="yr"><span>${l}</span><div class="bar"><i style="width:${k/ymax*100}%${gold?';background:var(--gold)':''}"></i>${b?`<i class="nh" style="width:${b/ymax*100}%"></i>`:''}</div><b>${F.ty(t)}</b>${LN?`<div class="sp"><span>Khách đóng <em>${F.vnd(k)} đ</em></span><span class="bk">Ngân hàng giải ngân <em>${F.vnd(b)} đ</em></span></div>`:''}</div>`};
   $('#calc').innerHTML=`
   <div class="unit-hd"><div><div class="c">${u.c}</div><div class="m">${u.k} · Tòa ${u.t} · Tầng ${u.f} · ${u.a} m² thông thủy</div><div style="margin-top:6px">${vtag(u.v)}${u.x?' <span class="tag" style="background:#c8a66a;color:#fff">★ Độc quyền SRT</span>':''}${u.y?' <span class="tag" style="background:#2f6f8f;color:#fff">◆ Độc quyền THT</span>':''}</div>${u.h||u.vt?`<div class="m" style="margin-top:6px">${u.h?'Hướng ban công: '+u.h:''}${u.h&&u.vt?' · ':''}${u.vt?'View: '+u.vt:''}</div>`:''}${u.ca?'<div class="m" style="margin-top:6px;color:#f3d48a">⚠ Căn cần check admin trước khi chốt</div>':''}</div>
    <div class="p">${F.vnd(u.p)} đ<small>Giá niêm yết đã gồm VAT</small></div></div>
@@ -359,7 +362,7 @@ function calc(){
     <tr><td>Kinh phí bảo trì 2%</td><td class="r">${F.vnd(p.kpbt)}</td></tr>
     <tr class="tot"><td>Tổng giá trị hợp đồng</td><td class="r">${F.vnd(p.total)} đ</td></tr></table>
     <div style="font-size:12px;color:var(--mute);margin-top:8px">Đơn giá sau chiết khấu: ${F.vnd(p.net/u.a)} đ/m² (chưa VAT). Tiết kiệm so với giá niêm yết + bảo trì: ${F.vnd(base-p.total)} đ.</div>
-    <div class="sec"><h3>Tiền đóng theo năm</h3><div class="years">${yk.map(y=>`<div class="yr"><span>Năm ${y}</span><div class="bar"><i style="width:${years[y]/ymax*100}%"></i></div><b>${F.ty(years[y])}</b></div>`).join('')}${years.bg?`<div class="yr"><span>Bàn giao</span><div class="bar"><i style="width:${years.bg/ymax*100}%;background:var(--gold)"></i></div><b>${F.ty(years.bg)}</b></div>`:''}</div>
+    <div class="sec"><h3>Tiền đóng theo năm</h3>${LN?'<div class="ylg"><span><i></i>Khách tự đóng</span><span><i class="nh"></i>Ngân hàng giải ngân</span></div>':''}<div class="years">${yk.map(y=>yrow(y,'Năm '+y)).join('')}${years.bg?yrow('bg','Bàn giao',1):''}</div>
     ${LN?`<div class="loan"><div class="lh"><b>Tỷ lệ vay ngân hàng</b><b class="lv" id="lpv">${LOAN}%</b></div><input type="range" class="lr" id="lpr" min="10" max="90" step="5" value="${LOAN}"><div class="lt2"><span>10%</span><span>70%</span><span>90%</span></div>
      <div class="ls"><div><span>Khách hàng tự thanh toán</span><b id="lk">${F.vnd(LN.K)} đ</b><small id="lkp">${(LN.K/p.total*100).toFixed(1).replace('.',',')}% tổng giá trị HĐ</small></div><div class="nh"><span>Ngân hàng giải ngân</span><b id="lb">${F.vnd(LN.B)} đ</b><small id="lbp">Vay ${LOAN}% giá trị căn (gồm VAT)</small></div></div>
      ${LOAN>70?'<div class="warn" style="margin-top:8px;color:#b3261e">Trên 70% là vượt mức vay tối đa trong CSBH hiện hành, cần ngân hàng/CĐT duyệt riêng. Phần vay thêm tính vào Đợt 3, Đợt 2.</div>':''}<div class="warn" style="margin-top:8px">CSBH: vay tối đa 70%. Hỗ trợ lãi suất tính trên tối đa 65% giá trị căn${ARIA?' trong 24 tháng':''}. Phần vay giảm bao nhiêu thì khách tự đóng thêm bấy nhiêu ở đợt ngân hàng giải ngân.</div></div>`:''}</div>
@@ -420,7 +423,7 @@ function vidHtml(u){const k=vidKey(u.k);if(!k)return '';const v=VIDS[k];
   <div class="acts"><button type="button" class="btn b-gold" data-sv="${k}">⬇ Lưu video gửi khách</button></div></div></div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(b)saveVid(b.dataset.sv,b)});
 function summary(u,p,rows){const m=T[ME]||T.hoang;
-  return `${ARIA?'ARIA BAY':'PRIMA BAY HẠ LONG'} - BÁO GIÁ CĂN ${u.c}\n${u.k} · Tòa ${u.t} · Tầng ${u.f} · ${u.a} m²${ARIA&&!u.v?'':' · View '+(u.v||'-')}\nGiá niêm yết: ${F.vnd(u.p)} đ (gồm VAT)\nPhương thức: ${p.m.name}${p.rf?' + giới thiệu 2%':''}\nTổng giá trị HĐ: ${F.vnd(p.total)} đ (đã gồm VAT + bảo trì)\n\nLịch thanh toán:\n${rows.filter(r=>!r.ded).map(r=>`- ${r.n}: ${F.vnd(r.amt)} đ${r.date?' ('+F.date(r.date)+')':' (theo thông báo)'}`).join('\n')}\n\n${ARIA?'':'Xem chi tiết: '+qlink(u,p)+'\n'}Tư vấn: ${m.name} - ${F.phone(m.phone)}`}
+  return `${ARIA?'ARIA BAY':'PRIMA BAY HẠ LONG'} - BÁO GIÁ CĂN ${u.c}\n${u.k} · Tòa ${u.t} · Tầng ${u.f} · ${u.a} m²${ARIA&&!u.v?'':' · View '+(u.v||'-')}\nGiá niêm yết: ${F.vnd(u.p)} đ (gồm VAT)\nPhương thức: ${p.m.name}${p.rf?' + giới thiệu 2%':''}\nTổng giá trị HĐ: ${F.vnd(p.total)} đ (đã gồm VAT + bảo trì)\n\nLịch thanh toán:\n${rows.filter(r=>!r.ded).map(r=>`- ${r.n}: ${F.vnd(r.amt)} đ${r.date?' ('+F.date(r.date)+')':' (theo thông báo)'}${isLoan(p.m)?(r.bank?' - ngân hàng giải ngân':' - khách đóng'):''}`).join('\n')}\n\n${ARIA?'':'Xem chi tiết: '+qlink(u,p)+'\n'}Tư vấn: ${m.name} - ${F.phone(m.phone)}`}
 function qlink(u,p){const q=new URLSearchParams({c:u.c,m:p.m.id});if(p.rf)q.set('r','1');q.set('d',$('#d0').value||new Date().toISOString().slice(0,10));if(ttdc()!==1e8)q.set('tt',ttdc()/1e6);if(ME&&ME!=='hoang')q.set('ns',ME);return new URL('../bao-gia/?'+q,location.href).href}
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast(msg)}}
 
