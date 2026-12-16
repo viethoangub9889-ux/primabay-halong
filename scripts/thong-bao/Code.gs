@@ -300,3 +300,11 @@ function es256_(msgBytes, dBytes, sha256, hmac, rnd) {
   }
   throw new Error('sign');
 }
+
+/* Gửi thử thông báo đầy đủ cho 1 căn đã bán thật (đọc tên đại lý từ bảng hàng CĐT), chỉ tới máy anh Hoàng. */
+function thuCanThat() {
+  const c = 'M2-14-22', j = JSON.parse(UrlFetchApp.fetch(SOURCES[0][2] + '?t=' + Date.now()).getContentText());
+  const tin = [Object.assign({ apps: ['pb-tinhgia', 'aria-tinhgia'], da: 'prima', name: 'Prima Bay', nv: ['hoang'] },
+    cau_('Prima Bay', [{ k: 'ban', c: c, dl: (j.dl || {})[c] || '', g: 'Giỏ hàng chung (GHC)' }]))];
+  const r = gui_(tin, true); Logger.log('Thử căn thật ' + c + ' (' + ((j.dl || {})[c] || '?') + '): ' + JSON.stringify(r)); return r;
+}
