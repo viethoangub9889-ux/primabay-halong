@@ -10,6 +10,9 @@ const SOURCES = [
   ['Aria Bay', 'aria', RAW + 'primabay-halong/main/data/aria.json', ['pb-tinhgia', 'aria-tinhgia']],
   ['Aria Bay', 'aria', RAW + 'ariabay-halong/main/data/units.json', ['pb-tinhgia', 'aria-tinhgia']]
 ];
+/* Quỹ độc quyền: [tên, mảng căn trong app, danh sách người xem được]. Căn rời quỹ -> chỉ báo những người xem được quỹ đó. */
+const INDEX = RAW + 'primabay-halong/main/tinh-gia/index.html';
+const FUNDS = [['Quỹ độc quyền SRT', 'XQ', 'XOK'], ['Quỹ độc quyền THT', 'YQ', 'YOK']];
 const HOSTS = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
 
 function caiDat() {
@@ -66,11 +69,15 @@ function doPost(e) {
 }
 
 /* ?vapid=1 : khoá công khai cho app.  ?latest=1 : nội dung thông báo mới nhất (điện thoại tự lấy khi có thông báo).
+   ?latest=1&ep=<endpoint> : tin gần nhất gửi tới đúng máy đó (tin quỹ độc quyền chỉ đến người xem được quỹ).
    ?test=1 : gửi 1 thông báo thử tới máy vừa bật gần nhất (tối đa 1 lần / 2 phút). */
 function doGet(e) {
   const q = e.parameter || {}, p = PropertiesService.getScriptProperties();
   if (q.vapid) return out_({ key: keys_().pub });
-  if (q.latest) return out_(JSON.parse(p.getProperty('LAST') || '{}'));
+  if (q.latest) {
+    if (q.ep) { const sh = ss_().getSheetByName('Máy'), r = findRow_(sh, q.ep); const m = r && sh.getRange(r, 10).getValue(); if (m) return out_(JSON.parse(m)); }
+    return out_(JSON.parse(p.getProperty('LAST') || '{}'));
+  }
   if (q.test) {
     const last = Number(p.getProperty('TEST_AT') || 0);
     if (Date.now() - last < 120000) return out_({ ok: false, wait: true });
@@ -96,6 +103,7 @@ function xemCanBan() {
     const sh = ss_().getSheetByName('Căn đã báo');
     const known = new Set(sh.getDataRange().getValues().slice(1).map(r => r[1] + '|' + r[0]));
     const props = PropertiesService.getScriptProperties();
+    try { xemQuy_(props); } catch (x) { Logger.log('Quỹ: ' + x); }
     for (const [name, da, url, apps] of SOURCES) {
       const res = UrlFetchApp.fetch(url + '?t=' + Date.now(), { muteHttpExceptions: true });
       if (res.getResponseCode() !== 200) continue;
@@ -111,13 +119,46 @@ function xemCanBan() {
   } finally { lock.releaseLock(); }
 }
 
-function guiThongBao_(apps, msg, chiDong) {
+/* Căn rời quỹ độc quyền (bán, khoá hoặc bỏ khỏi quỹ): so danh sách căn quỹ trong app với lần trước. Lần đầu chỉ ghi nhận. */
+function xemQuy_(props) {
+  const res = UrlFetchApp.fetch(INDEX + '?t=' + Date.now(), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return;
+  const html = res.getContentText();
+  for (const [name, arr, ok] of FUNDS) {
+    const codes = mang_(html, arr).map(x => x.c).filter(Boolean);
+    const nv = ((html.match(new RegExp('\\b' + ok + '=\\[([^\\]]*)\\]')) || [])[1] || '').match(/[a-z0-9]+/g) || [];
+    if (!codes.length || !nv.length) continue;
+    const key = 'QUY ' + arr, prev = props.getProperty(key);
+    props.setProperty(key, JSON.stringify(codes));
+    if (!prev) continue;
+    const now = new Set(codes), gone = JSON.parse(prev).filter(c => !now.has(c));
+    if (!gone.length) continue;
+    const list = gone.slice(0, 8).join(', ') + (gone.length > 8 ? ' và ' + (gone.length - 8) + ' căn khác' : '');
+    guiThongBao_(['pb-tinhgia'], { title: name + ' · ' + gone.length + ' căn ra khỏi quỹ', body: list + ' (đã bán hoặc khoá). Bảng hàng đã cập nhật.', da: 'prima' }, 0, nv);
+  }
+}
+function mang_(html, name) {
+  const i = html.indexOf('const ' + name + '=['); if (i < 0) return [];
+  let j = i + name.length + 7, depth = 0, q = false;
+  for (let k = j; k < html.length; k++) {
+    const ch = html[k];
+    if (q) { if (ch === '\\') k++; else if (ch === '"') q = false; continue; }
+    if (ch === '"') q = true; else if (ch === '[' || ch === '{') depth++;
+    else if (ch === ']' || ch === '}') { depth--; if (!depth) return JSON.parse(html.slice(j, k + 1)); }
+  }
+  return [];
+}
+
+/* nv: chỉ gửi những mã nhân viên này (tin quỹ độc quyền). Mỗi máy lưu tin gần nhất của mình ở cột J để điện thoại lấy đúng tin. */
+function guiThongBao_(apps, msg, chiDong, nv) {
   msg.id = String(Date.now());
-  PropertiesService.getScriptProperties().setProperty('LAST', JSON.stringify(msg));
   const sh = ss_().getSheetByName('Máy'); const v = sh.getDataRange().getValues();
+  if (!nv) PropertiesService.getScriptProperties().setProperty('LAST', JSON.stringify(msg));
+  if (v[0][9] !== 'Tin gần nhất') sh.getRange(1, 10).setValue('Tin gần nhất');
   let ok = 0, gone = 0, fail = 0; const jwt = {}; const K = keys_();
   for (let i = 1; i < v.length; i++) {
-    if (v[i][8] !== 'bật' || apps.indexOf(v[i][1]) < 0 || (chiDong && i !== chiDong)) continue;
+    if (v[i][8] !== 'bật' || apps.indexOf(v[i][1]) < 0 || (chiDong && i !== chiDong) || (nv && nv.indexOf(String(v[i][2])) < 0)) continue;
+    sh.getRange(i + 1, 10).setValue(JSON.stringify(msg));
     const ep = v[i][4], aud = ep.match(/^https:\/\/[^/]+/)[0];
     jwt[aud] = jwt[aud] || vapidJwt_(aud, K.d);
     const r = UrlFetchApp.fetch(ep, { method: 'post', payload: '', muteHttpExceptions: true,

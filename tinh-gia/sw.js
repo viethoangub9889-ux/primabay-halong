@@ -6,7 +6,7 @@ self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('push',e=>e.waitUntil((async()=>{
   let d={};
   try{if(e.data)d=e.data.json()}catch(x){}
-  if(!d.title&&U){try{d=await (await fetch(U+(U.includes('?')?'&':'?')+'latest=1&t='+Date.now())).json()}catch(x){}}
+  if(!d.title&&U){try{const s=await self.registration.pushManager.getSubscription();d=await (await fetch(U+(U.includes('?')?'&':'?')+'latest=1&t='+Date.now()+(s?'&ep='+encodeURIComponent(s.endpoint):''))).json()}catch(x){}}
   return self.registration.showNotification(d.title||'Prima Bay · có căn vừa bán',{body:d.body||'Mở app để xem bảng hàng mới.',tag:'ban-'+(d.id||Date.now()),icon:'icons/tinhgia-192.png',data:{da:d.da||''}});
 })()));
 self.addEventListener('notificationclick',e=>{
