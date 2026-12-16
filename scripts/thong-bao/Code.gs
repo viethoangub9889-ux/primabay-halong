@@ -190,13 +190,13 @@ function gui_(tin, thu) {
   if (v[0][9] !== 'Tin gần nhất') sh.getRange(1, 10).setValue('Tin gần nhất');
   const chung = tin.filter(x => !x.nv);
   if (chung.length) { const m = gop_(chung); m.id = String(Date.now()); PropertiesService.getScriptProperties().setProperty('LAST', JSON.stringify(m)); }
-  const K = keys_(), jwt = {}; let ok = 0, gone = 0, fail = 0;
+  const K = keys_(), jwt = {}; let ok = 0, gone = 0, fail = 0, cuoi = null;
   for (let i = 1; i < v.length; i++) {
     if (v[i][8] !== 'bật') continue;
     const T = tin.filter(x => x.apps.indexOf(v[i][1]) >= 0 && (!x.nv || x.nv.indexOf(String(v[i][2])) >= 0));
     if (!T.length) continue;
     const msg = gop_(T); msg.id = String(Date.now()); if (thu) msg.title = 'THỬ · ' + msg.title;
-    sh.getRange(i + 1, 10).setValue(JSON.stringify(msg));
+    sh.getRange(i + 1, 10).setValue(JSON.stringify(msg)); cuoi = msg;
     const ep = v[i][4], aud = ep.match(/^https:\/\/[^/]+/)[0];
     jwt[aud] = jwt[aud] || vapidJwt_(aud, K.d);
     const r = UrlFetchApp.fetch(ep, { method: 'post', payload: '', muteHttpExceptions: true,
@@ -204,6 +204,8 @@ function gui_(tin, thu) {
     const c = r.getResponseCode();
     if (c >= 200 && c < 300) ok++; else if (c === 404 || c === 410) { gone++; sh.getRange(i + 1, 9).setValue('hết hạn'); } else { fail++; Logger.log(c + ' ' + r.getContentText().slice(0, 200)); }
   }
+  /* Máy còn bản app cũ chỉ đọc tin chung (LAST): nếu lượt này không có tin chung, để tin vừa gửi làm tin chung. */
+  if (!chung.length && cuoi) PropertiesService.getScriptProperties().setProperty('LAST', JSON.stringify(cuoi));
   Logger.log(JSON.stringify({ sent: ok, gone: gone, fail: fail })); return { sent: ok, gone: gone, fail: fail };
 }
 
