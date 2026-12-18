@@ -5,6 +5,8 @@
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prima Bay Hạ Long</title>
+<script>if((new URLSearchParams(location.search).get("ns")||"").toLowerCase()==="chung")document.documentElement.classList.add("anon")</script>
+<style>.anon .dock,.anon .adv,.anon .xlink,.anon a[href*="0829980198"],.anon .ci .pi{display:none!important}.anon #xmWish{visibility:hidden}</style>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/prima-32.png">
 <link rel="apple-touch-icon" href="icons/prima-180.png">
 <script>{const q=new URLSearchParams(location.search);let n=q.get("ns");const sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone;try{if(n)localStorage.setItem("vh_ns",n);else if(sa&&(n=localStorage.getItem("vh_ns"))){q.set("ns",n);history.replaceState(null,"",location.pathname+"?"+q)}}catch(e){}const m={"name": "Prima Bay Hạ Long", "short_name": "Prima Bay", "display": "standalone", "background_color": "#0f2e2e", "theme_color": "#0f2e2e", "icons": [{"src": "icons/prima-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icons/prima-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]};const b=new URL("./",location.href);m.start_url=new URL(n?"./?ns="+encodeURIComponent(n):"./",b).href;m.scope=b.href;m.icons=m.icons.map(i=>({...i,src:new URL(i.src,b).href}));const l=document.createElement("link");l.rel="manifest";l.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify(m));document.head.appendChild(l)}</script>
@@ -442,9 +444,9 @@ html.xmas #xmMusic{display:flex}#xmMusic.on{background:rgba(160,30,35,.9)}
       <p class="lead">Nhắn Zalo hoặc gọi trực tiếp, đội tư vấn gửi bảng hàng, phiếu tính giá và vị trí từng căn trên mặt bằng.</p>
       <div class="adv"><img id="advImg" src="img/viet-hoang.webp" alt="Việt Hoàng, tư vấn dự án Prima Bay" loading="lazy"><div><b id="advName2">Việt Hoàng</b><span class="role">Tư vấn dự án Prima Bay</span><span>Team Việt Hoàng</span><span>Hỗ trợ xem căn, gửi bảng giá và phiếu tính giá qua Zalo</span></div></div>
       <div class="ci" style="margin-top:20px">
-        <div><span>Chuyên viên tư vấn</span><b id="advName">Việt Hoàng</b></div>
-        <div><span>Đội tư vấn</span><b>Team Việt Hoàng</b></div>
-        <div><span>Hotline / Zalo</span><b>0829 980 198</b></div>
+        <div class="pi"><span>Chuyên viên tư vấn</span><b id="advName">Việt Hoàng</b></div>
+        <div class="pi"><span>Đội tư vấn</span><b>Team Việt Hoàng</b></div>
+        <div class="pi"><span>Hotline / Zalo</span><b>0829 980 198</b></div>
         <div><span>Dự án</span><b>Prima Bay, Halong Marina, Bãi Cháy</b></div>
         <div><span>Chủ đầu tư</span><b>BIM Land</b></div>
       </div>
@@ -505,12 +507,13 @@ const vb=document.getElementById('v360box');
 const vbtn=document.getElementById('v360btn');if(/claude/.test(location.hostname)){vbtn.outerHTML='<a class="play" href="https://primabay360-viewer.vercel.app/"><span>360°</span>Bấm để xem 360</a>'}else vbtn.onclick=()=>{vb.innerHTML='<iframe src="https://primabay360-viewer.vercel.app/" title="Prima Bay 360" allow="fullscreen; accelerometer; gyroscope" allowfullscreen></iframe>';vb.classList.add('live')};
 const NS={hoang:['Việt Hoàng','0829980198','img/viet-hoang.webp'],duc:['Phạm Đức','0838011995'],long:['Việt Long','0353473733','img/viet-long.webp'],thaiha:['Thái Hà','0933161888','img/thai-ha.webp'],trung:['Đào Quang Trung','0976982240'],maichi:['Phạm Mai Chi','0375247858'],linh:['Linh Lê','0936994345','img/linh-le.webp',1],cuc:['Kim Cúc','0793386930','img/kim-cuc.webp',1],thuy:['Minh Thuý','0338652529'],thao:['Phạm Phương Thảo','0796350292','img/thao.webp'],hai:['Nguyễn Hồng Hải','0981463168','img/hai.webp']};
 const nsKey=(new URLSearchParams(location.search).get('ns')||'').toLowerCase();
-const ADV=NS[nsKey]||NS.hoang;
-{const w=document.getElementById("xmWish");const nm=ADV[0].trim().split(/\s+/).slice(-2).join(" ");if(w)w.textContent="Em "+nm+" kính chúc Anh/Chị và gia đình một mùa Giáng sinh an lành, ấm áp";}
+const ANON=nsKey==='chung';const ADV=ANON?['','','',1]:(NS[nsKey]||NS.hoang);
+{const w=document.getElementById("xmWish");const nm=ADV[0].trim().split(/\s+/).slice(-2).join(" ");if(w)w.textContent=ANON?"Kính chúc Anh/Chị và gia đình một mùa Giáng sinh an lành, ấm áp":"Em "+nm+" kính chúc Anh/Chị và gia đình một mùa Giáng sinh an lành, ấm áp";w&&(w.style.visibility="visible");}
+if(ANON){document.querySelectorAll('.dock,.adv,.xlink,.ci .pi').forEach(e=>e.remove());const rm=r=>r.querySelectorAll('a[href*="0829980198"]').forEach(a=>a.remove());rm(document);new MutationObserver(()=>rm(document.getElementById('dlgc'))).observe(document.getElementById('dlgc'),{childList:true});const ld=document.querySelector('#lienhe .lead');if(ld)ld.textContent='Anh/Chị đã để lại thông tin, đội tư vấn sẽ liên hệ lại để gửi bảng hàng, phiếu tính giá và vị trí từng căn trên mặt bằng.';}
 if(ADV[3]){document.querySelectorAll('span,b').forEach(e=>{if(e.children.length===0&&e.textContent.trim()==='Team Việt Hoàng'){const r=e.parentElement;(e.tagName==='B'&&r&&r.children.length===2?r:e).remove()}});const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode()){if(t.nodeValue.includes('Team Việt Hoàng'))t.nodeValue=t.nodeValue.replace('Dự án khác của Team Việt Hoàng','Dự án khác').replace('Team Việt Hoàng (đội tư vấn bán hàng)','đội tư vấn bán hàng').replace('Team Việt Hoàng','đội tư vấn')}}
 const fmt=p=>p.replace(/^(\d{4})(\d{3})(\d{3})$/,'$1 $2 $3');
 const swap=root=>{root.querySelectorAll('a[href*="0829980198"]').forEach(a=>{a.href=a.href.replace('0829980198',ADV[1]);a.innerHTML=a.innerHTML.replace('0829 980 198',fmt(ADV[1]))});};
-if(ADV!==NS.hoang){document.querySelectorAll('.ci b').forEach(b=>{if(b.textContent.trim()==='0829 980 198')b.textContent=fmt(ADV[1])});document.getElementById('advName').textContent=ADV[0];document.getElementById('advName2').textContent=ADV[0];const ai=document.getElementById('advImg');if(ADV[2]){ai.src=ADV[2];ai.alt=ADV[0]+', tư vấn dự án Prima Bay'}else{ai.remove();document.querySelector('.adv').classList.add('noimg')}swap(document);new MutationObserver(()=>swap(document.getElementById('dlgc'))).observe(document.getElementById('dlgc'),{childList:true});}
+if(!ANON&&ADV!==NS.hoang){document.querySelectorAll('.ci b').forEach(b=>{if(b.textContent.trim()==='0829 980 198')b.textContent=fmt(ADV[1])});document.getElementById('advName').textContent=ADV[0];document.getElementById('advName2').textContent=ADV[0];const ai=document.getElementById('advImg');if(ADV[2]){ai.src=ADV[2];ai.alt=ADV[0]+', tư vấn dự án Prima Bay'}else{ai.remove();document.querySelector('.adv').classList.add('noimg')}swap(document);new MutationObserver(()=>swap(document.getElementById('dlgc'))).observe(document.getElementById('dlgc'),{childList:true});}
 const nav=document.getElementById('nav');const onS=()=>nav.classList.toggle('solid',scrollY>60);addEventListener('scroll',onS,{passive:true});onS();
 const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.12});
