@@ -12,7 +12,7 @@ async function render(u,p,rows,adv){
   const yrs={},ybk={};let tbg=0,bbg=0;const LN=rows.some(r=>r.bank);for(const r of rows){if(!r.amt||r.ded)continue;if(r.date){const k=r.date.getFullYear();yrs[k]=(yrs[k]||0)+r.amt;if(r.bank)ybk[k]=(ybk[k]||0)+r.amt}else{tbg+=r.amt;if(r.bank)bbg+=r.amt}}
   const yl=Object.keys(yrs).sort().map(k=>['Năm '+k,yrs[k],0,ybk[k]||0]);if(tbg)yl.push(['Khi bàn giao / cấp sổ',tbg,1,bbg]);
   const step=e=>LN?100:(e[2]?78:56), yh=yl.reduce((t,e)=>t+step(e),0);
-  const H=480+(AR?0:1220)+0+150+ nL*52+6*52+40 + 90+shown.length*84+70 +(116+yh+56+62)+235;
+  const H=480+(AR?0:620)+0+150+ nL*52+6*52+40 + 90+shown.length*84+70 +(116+yh+56+62)+235;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   x.fillStyle=C.bg;x.fillRect(0,0,W,H);
   // header
@@ -30,10 +30,13 @@ async function render(u,p,rows,adv){
    const [iv,...ins]=await Promise.all([load('../img/tongquan/'+VI[0]+'.webp'),...NT.map(n=>load('../img/canmau/'+n[0]+'.webp'))]);
    const tag=(t,tx,ty,fs)=>{fs=fs||22;x.font=`600 ${fs}px ${FONT}`;const w=x.measureText(t).width;const th=fs+18;x.fillStyle='rgba(18,59,59,.82)';x.beginPath();x.roundRect(tx,ty,w+2*fs*.6,th,th/2);x.fill();x.fillStyle='#fff';x.fillText(t,tx+fs*.6,ty+th*.68)};
    const pic=(im,bh,t)=>{const s=Math.max(IW/im.width,bh/im.height),dw=im.width*s,dh=im.height*s;x.save();x.beginPath();x.roundRect(P,y,IW,bh,22);x.clip();x.drawImage(im,P+(IW-dw)/2,y+(bh-dh)/2,dw,dh);x.restore();tag(t,P+16,y+bh-56);y+=bh+12};
-   if(iv)pic(iv,440,VI[1]);
-   const gi=NT.map((n,i)=>[ins[i],n[1]]).filter(e=>e[0]);if(gi.length){const gw=(IW-12)/2,gh=320;gi.forEach(([im,t],i)=>{const gx=P+(i%2)*(gw+12),gy=y+Math.floor(i/2)*(gh+12),s=Math.max(gw/im.width,gh/im.height),dw=im.width*s,dh=im.height*s;x.save();x.beginPath();x.roundRect(gx,gy,gw,gh,18);x.clip();x.drawImage(im,gx+(gw-dw)/2,gy+(gh-dh)/2,dw,dh);x.restore();tag(t,gx+12,gy+gh-46,19)});y+=Math.ceil(gi.length/2)*(gh+12);
-    x.font=`700 24px ${FONT}`;x.fillStyle=C.ink;}
-   if(iv||gi.length){x.fillStyle=C.mute;x.font=`400 22px ${FONT}`;x.fillStyle=C.mute;x.font=`400 22px ${FONT}`;x.fillText('Ảnh minh họa của CĐT: phối cảnh dự án và nội thất căn mẫu '+KN+' Prima Bay.',P,y+20);y+=44;}}
+   // Khung lưới gọn 3 cột: ảnh view chiếm 2 ô đầu, nội thất ở các ô còn lại (tối đa 2 hàng).
+   const gi=NT.map((n,i)=>[ins[i],n[1]]).filter(e=>e[0]),G=10,cw=(IW-2*G)/3,rh=250;
+   const cell=(im,cx,cy,w,h,t,fy)=>{const s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;x.save();x.beginPath();x.roundRect(cx,cy,w,h,16);x.clip();x.drawImage(im,cx+(w-dw)/2,cy+(h-dh)*(fy||.5),dw,dh);x.restore();tag(t,cx+10,cy+h-40,17)};
+   let rows=0;if(iv){cell(iv,P,y,2*cw+G,rh,VI[1],.62);rows=1;if(gi[0])cell(gi[0][0],P+2*(cw+G),y,cw,rh,gi[0][1]);const r2=gi.slice(1,4);if(r2.length){const w2=(IW-(r2.length-1)*G)/r2.length;r2.forEach(([im,t],k)=>cell(im,P+k*(w2+G),y+rh+G,w2,rh,t));rows=2}}
+   else gi.slice(0,6).forEach(([im,t],k)=>{cell(im,P+(k%3)*(cw+G),y+Math.floor(k/3)*(rh+G),cw,rh,t);rows=Math.floor(k/3)+1});
+   if(rows)y+=rows*(rh+G);
+   if(iv||gi.length){x.fillStyle=C.mute;x.font=`400 22px ${FONT}`;x.fillText('Ảnh minh họa của CĐT: phối cảnh dự án và nội thất căn mẫu '+KN+' Prima Bay.',P,y+20);y+=44;}}
   // location image
   if(false&&u.loc){const im=await load('../img/chican/'+u.loc[2]+'.webp');if(im){
     const bh=400,iw=im.width,ih=im.height;const s=Math.max(IW/iw,bh/ih);const dw=iw*s,dh=ih*s;
