@@ -395,9 +395,9 @@ function calc(){
   if(!ARIA)$('#lk').onclick=()=>copy(qlink(u,p),'Đã chép link báo giá, gửi cho khách qua Zalo');
   if(!ARIA){inv(u);cmUnit(u)}
 }
-const PLAN={M:'plan_M_typical',P:'plan_P_typical'};const PW={plan_M_typical:[1049,710],plan_P_typical:[1890,1230],plan_P_floor5:[1890,1230]};let PTAG={};fetch('../data/plan_tags.json?v=1').then(r=>r.json()).then(j=>{PTAG=j;if(cur&&document.querySelector('.loc'))try{openUnit(cur.c)}catch(e){}}).catch(()=>{});const tagOf=(u,plan)=>{const a=u.c.split('-');return (PTAG[plan]||{})[a[0]+'-'+a[2]]};
+const PLAN={M:'plan_M_typical',P:'plan_P_typical'};const PW={plan_M_typical:[1049,710],plan_P_typical:[1890,1230],plan_P_floor5:[1890,1230]};let PTAG={};fetch('../data/plan_tags.json?v=2').then(r=>r.json()).then(j=>{PTAG=j;if(cur&&document.querySelector('.loc'))try{openUnit(cur.c)}catch(e){}}).catch(()=>{});const tagOf=(u,plan)=>{const a=u.c.split('-');return (PTAG[plan]||{})[a[0]+'-'+a[2]]};
 // Hướng mũi tên: đi từ khoảng trống bên ngoài (đường, sân vườn), không đè lên căn. u: từ trên xuống, d: từ dưới lên, l: từ trái, r: từ phải.
-const PDIR={plan_M_typical:b=>b[2]-b[0]>b[3]-b[1]?(b[0]>800?'r':'l'):(b[1]>500?'d':'u'),plan_P_typical:b=>b[2]-b[0]>b[3]-b[1]?(b[0]>1500?'r':'l'):(b[1]>400?'d':'u'),plan_P_floor5:b=>b[1]>400?'d':'u'};
+const PDIR={plan_M_typical:b=>b[2]-b[0]>b[3]-b[1]?(b[0]>800?'r':'l'):(b[1]>500?'d':'u'),plan_P_typical:b=>b[2]-b[0]>b[3]-b[1]?(b[0]>1500?'r':'l'):(b[1]>400&&!(b[0]>1240&&b[0]<1320)?'d':'u'),plan_P_floor5:b=>b[1]>400?'d':'u'};
 const pfArrow=(b,W,H,plan)=>{const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,L=W*0.09,g=W*0.006,cl=(v,m)=>Math.max(4,Math.min(m-4,v)),dr=(PDIR[plan]||(q=>q[2]-q[0]>q[3]-q[1]?(cx>W/2?'r':'l'):(cy>=H/2?'d':'u')))(b);let t;
  if(dr==='l'||dr==='r'){const d=dr==='r'?1:-1,tx=d>0?b[2]+g:b[0]-g;t=[cl(tx+d*L,W),cy,tx,cy]}else{const d=dr==='d'?1:-1,ty=d>0?b[3]+g:b[1]-g;t=[cx,cl(ty+d*L,H),cx,ty]}
  const s=W/260,a=Math.atan2(t[3]-t[1],t[2]-t[0]),hl=s*7,bx=t[2]-hl*Math.cos(a),by=t[3]-hl*Math.sin(a),nx=-Math.sin(a)*hl*.6,ny=Math.cos(a)*hl*.6;
