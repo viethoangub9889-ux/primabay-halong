@@ -48,10 +48,10 @@ async function render(u,p,rows,adv){
     x.fillStyle=C.mute;x.font=`400 22px ${FONT}`;x.fillText('Chấm đỏ: vị trí tương đối của căn trên phối cảnh (minh họa).',P,y+bh+30);
     y+=bh+40;}}
   // price table
-  const row=(l,v,col,b)=>{x.font=`${b?700:400} 28px ${FONT}`;x.fillStyle=b?C.teal:C.ink;x.fillText(l,P+24,y);x.textAlign='right';x.fillStyle=col||(b?C.teal:C.ink);x.fillText(v,W-P-24,y);x.textAlign='left';y+=46};
+  const row=(l,v,col,b)=>{x.font=`${b?700:400} 26px ${FONT}`;x.fillStyle=b?C.teal:C.ink;x.fillText(l,P+24,y);x.textAlign='right';x.fillStyle=col||(b?C.teal:C.ink);x.fillText(v,W-P-24,y);x.textAlign='left';y+=40};
   const card=(h)=>{x.fillStyle='#fff';x.strokeStyle=C.line;x.lineWidth=2;x.beginPath();x.roundRect(P,y,IW,h,22);x.fill();x.stroke()};
-  const n1=5+nL;card(84+n1*46);
-  y+=56;x.fillStyle=C.ink;x.font=`700 32px ${FONT}`;x.fillText('Chi tiết giá',P+24,y);y+=52;
+  const n1=5+nL;card(80+n1*40);
+  y+=54;x.fillStyle=C.ink;x.font=`700 30px ${FONT}`;x.fillText('Chi tiết giá',P+24,y);y+=48;
   row('Giá niêm yết (gồm VAT)',F.vnd(p.list));
   if(p.lines)p.lines.forEach(([l,v])=>row(l,'− '+F.vnd(v),'#9a7a3f'));
   else{row('Ưu đãi Early Bird 1%','− '+F.vnd(p.eb),'#9a7a3f');
@@ -62,17 +62,19 @@ async function render(u,p,rows,adv){
   row('Kinh phí bảo trì 2%',F.vnd(p.kpbt));
   row('Tổng giá trị hợp đồng',F.vnd(p.total)+' đ',null,true);
   y+=12;
-  // schedule
-  card(84+shown.length*74+34);
-  y+=58;x.fillStyle=C.ink;x.font=`700 32px ${FONT}`;x.fillText('Lịch thanh toán',P+24,y);y+=30;
-  for(const r of shown){
-    x.strokeStyle=C.line;x.lineWidth=1.5;x.beginPath();x.moveTo(P+24,y+8);x.lineTo(W-P-24,y+8);x.stroke();
-    y+=40;x.fillStyle=r.ded?'#9aa7a4':C.ink;x.font=`700 28px ${FONT}`;x.fillText(r.n,P+24,y);
-    x.font=`400 26px ${FONT}`;x.fillStyle=r.ded?'#9aa7a4':C.mute;x.fillText(r.date?F.date(r.date):'Theo thông báo',P+300,y);
-    x.textAlign='right';x.font=`600 28px ${FONT}`;x.fillStyle=r.ded?'#9aa7a4':C.ink;x.fillText(r.ded?'Khấu trừ':F.vnd(r.amt),W-P-24,y);x.textAlign='left';
-    x.font=`400 21px ${FONT}`;x.fillStyle=C.mute;const note=(r.pct?r.pct+' · ':'')+r.note;x.fillText(wrap(x,note,IW-48)[0],P+24,y+28);y+=34;
-  }
-  y+=48;
+  // schedule: gọn, nhiều đợt thì chia 2 cột cho phiếu ngắn
+  {const two=shown.length>5,n1=two?Math.ceil(shown.length/2):shown.length,RH=two?50:62,cw=two?(IW-72)/2:IW-48,top=y,h=80+n1*RH+16;card(h);
+  y+=54;x.fillStyle=C.ink;x.font=`700 30px ${FONT}`;x.fillText('Lịch thanh toán',P+24,y);const y0=y+14;
+  shown.forEach((r,i)=>{const c=two&&i>=n1?1:0,k=c?i-n1:i,cx=P+24+c*(cw+24),ry=y0+k*RH,gr=r.ded?'#9aa7a4':null;
+    x.strokeStyle=C.line;x.lineWidth=1.5;x.beginPath();x.moveTo(cx,ry+4);x.lineTo(cx+cw,ry+4);x.stroke();
+    const fs=two?21:25;x.font=`700 ${fs}px ${FONT}`;x.fillStyle=gr||C.ink;x.fillText(r.n,cx,ry+34);const nw=x.measureText(r.n).width;
+    if(r.bank){const bt=two?'NH':'NGÂN HÀNG';x.font=`700 15px ${FONT}`;const bw=x.measureText(bt).width+14;x.fillStyle='#e3f0fb';x.beginPath();x.roundRect(cx+nw+8,ry+16,bw,24,12);x.fill();x.fillStyle='#1f5d8c';x.fillText(bt,cx+nw+15,ry+33)}
+    const am=r.ded?'Khấu trừ':F.vnd(r.amt);x.font=`600 ${fs}px ${FONT}`;const aw=x.measureText(am).width;
+    x.font=`400 ${two?18:22}px ${FONT}`;x.fillStyle=gr||C.mute;const dt=r.date?F.date(r.date):'Theo thông báo';x.fillText(dt,two?cx+cw-aw-14-x.measureText(dt).width:cx+250+(r.bank?60:0),ry+34);
+    x.textAlign='right';x.font=`600 ${fs}px ${FONT}`;x.fillStyle=gr||C.ink;x.fillText(am,cx+cw,ry+34);x.textAlign='left';
+    if(!two){x.font=`400 19px ${FONT}`;x.fillStyle=C.mute;x.fillText(wrap(x,(r.pct?r.pct+' · ':'')+r.note,cw)[0],cx,ry+56)}});
+  y=top+h+12;}
+  y+=36;
   // totals per year
   card(116+yh+56);
   y+=58;x.fillStyle=C.ink;x.font=`700 32px ${FONT}`;x.fillText('Tổng tiền thanh toán theo năm',P+24,y);
