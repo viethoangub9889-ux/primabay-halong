@@ -11,8 +11,8 @@ async function render(u,p,rows,adv){
   const shown=rows, AR=p.proj==='ar', nL=p.lines?p.lines.length:1+(p.ck?1:0)+(p.rf?1:0);
   const yrs={},ybk={};let tbg=0,bbg=0;const LN=rows.some(r=>r.bank);for(const r of rows){if(!r.amt||r.ded)continue;if(r.date){const k=r.date.getFullYear();yrs[k]=(yrs[k]||0)+r.amt;if(r.bank)ybk[k]=(ybk[k]||0)+r.amt}else{tbg+=r.amt;if(r.bank)bbg+=r.amt}}
   const yl=Object.keys(yrs).sort().map(k=>['Năm '+k,yrs[k],0,ybk[k]||0]);if(tbg)yl.push(['Khi bàn giao / cấp sổ',tbg,1,bbg]);
-  const nSub=yl.filter(e=>e[2]||LN).length;
-  const H=480+(AR?0:350)+0+150+ nL*52+6*52+40 + 90+shown.length*84+70 +(116+(yl.length+1)*56+nSub*22+62)+235;
+  const step=e=>LN?100:(e[2]?78:56), yh=yl.reduce((t,e)=>t+step(e),0);
+  const H=480+(AR?0:620)+0+150+ nL*52+6*52+40 + 90+shown.length*84+70 +(116+yh+56+62)+235;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   x.fillStyle=C.bg;x.fillRect(0,0,W,H);
   // header
@@ -25,8 +25,9 @@ async function render(u,p,rows,adv){
   const save=u.p+u.p/1.1*0.02-p.total;
   if(save>0){x.textAlign='right';x.fillStyle='#9fe3c4';x.font=`600 26px ${FONT}`;x.fillText('Tiết kiệm ≈ '+F.tr(save),W-P,312+T);x.textAlign='left'}
   let y=480;
-  if(!AR){const NT={'Studio':'studio-2','Studio+':'studio-2','2PN':'2pn-1','3PN':'3pn-1'}[u.k];const im=await load(NT?'../img/canmau/'+NT+'.webp':'../img/tongquan/01-hai-toa-chinh-dien.webp');if(im){const bh=NT?270:220,s=Math.max(IW/im.width,bh/im.height),dw=im.width*s,dh=im.height*s;x.save();x.beginPath();x.roundRect(P,y,IW,bh,22);x.clip();x.drawImage(im,P+(IW-dw)/2,y+(bh-dh)*(NT?0.5:0.55),dw,dh);x.restore();
-   x.fillStyle=C.mute;x.font=`400 22px ${FONT}`;x.fillText(NT?'Phối cảnh nội thất căn mẫu '+(u.k==='Studio+'?'Studio':u.k)+' Prima Bay (ảnh minh họa của CĐT).':'Phối cảnh dự án Prima Bay, Halong Marina, Bãi Cháy, Hạ Long.',P,y+bh+30);y+=bh+50;}}
+  if(!AR){const VI={'Hồ nhạc nước':['lake-marina-bay','View hồ nhạc nước và vịnh Hạ Long tại Prima Bay (ảnh minh họa của CĐT).'],'Biển & bến du thuyền':['official_09_view_ben_du_thuyen','View vịnh và bến du thuyền từ ban công Prima Bay (ảnh minh họa của CĐT).']}[u.v]||['official_05_view_ban_cong_huong_vinh','Phối cảnh Prima Bay, ban công hướng hồ nhạc nước và vịnh (ảnh minh họa của CĐT).'];
+   const im=await load('../img/tongquan/'+VI[0]+'.webp');if(im){const bh=540,s=Math.max(IW/im.width,bh/im.height),dw=im.width*s,dh=im.height*s;x.save();x.beginPath();x.roundRect(P,y,IW,bh,22);x.clip();x.drawImage(im,P+(IW-dw)/2,y+(bh-dh)/2,dw,dh);x.restore();
+   x.fillStyle=C.mute;x.font=`400 22px ${FONT}`;x.fillText(VI[1],P,y+bh+32);y+=bh+56;}}
   // location image
   if(false&&u.loc){const im=await load('../img/chican/'+u.loc[2]+'.webp');if(im){
     const bh=400,iw=im.width,ih=im.height;const s=Math.max(IW/iw,bh/ih);const dw=iw*s,dh=ih*s;
@@ -64,14 +65,18 @@ async function render(u,p,rows,adv){
   }
   y+=48;
   // totals per year
-  card(116+(yl.length+1)*56+nSub*22);
+  card(116+yh+56);
   y+=58;x.fillStyle=C.ink;x.font=`700 32px ${FONT}`;x.fillText('Tổng tiền thanh toán theo năm',P+24,y);
   x.textAlign='right';x.fillStyle=C.mute;x.font=`500 21px ${FONT}`;x.fillText('LŨY KẾ',W-P-24,y);x.fillText('SỐ TIỀN',W-P-260,y);x.textAlign='left';y+=58;
-  let cum=0;for(const [l,v,bg,b] of yl){cum+=v;const sub=bg||LN;
+  let cum=0;for(const e of yl){const [l,v,bg,b]=e;cum+=v;
     x.font=`600 28px ${FONT}`;x.fillStyle=C.ink;x.fillText(l,P+24,y);
-    x.font=`400 20px ${FONT}`;x.fillStyle=C.mute;if(sub){let t=(bg?'Theo thông báo CĐT':'')+(LN?(bg?' · ':'')+'Khách đóng '+F.vnd(v-b):'');x.fillText(t,P+24,y+26);if(LN){const w=x.measureText(t+' · ').width;x.fillText(' · ',P+24+x.measureText(t).width,y+26);x.fillStyle='#1f5d8c';x.font=`600 20px ${FONT}`;x.fillText('Ngân hàng giải ngân '+F.vnd(b),P+24+w,y+26)}}
+    if(LN){
+      const kt='Khách đóng: '+F.vnd(v-b)+' đ';x.font=`700 25px ${FONT}`;const kw=x.measureText(kt).width;
+      x.fillStyle='#fdecc8';x.beginPath();x.roundRect(P+20,y+14,kw+28,42,21);x.fill();x.fillStyle='#a3460a';x.fillText(kt,P+34,y+44);
+      x.font=`400 20px ${FONT}`;x.fillStyle=C.mute;const nx=P+20+kw+28+16;let nt='Ngân hàng giải ngân '+F.vnd(b);if(bg&&nx+x.measureText(nt+' · theo thông báo CĐT').width<=W-P-24)nt+=' · theo thông báo CĐT';x.fillText(nt,nx,y+42);}
+    else if(bg){x.font=`400 20px ${FONT}`;x.fillStyle=C.mute;x.fillText('theo thông báo CĐT',P+24,y+24)}
     x.textAlign='right';x.font=`600 28px ${FONT}`;x.fillStyle=C.ink;x.fillText(F.vnd(v),W-P-260,y);
-    x.font=`400 26px ${FONT}`;x.fillStyle=C.mute;x.fillText(F.vnd(cum),W-P-24,y);x.textAlign='left';y+=sub?78:56}
+    x.font=`400 26px ${FONT}`;x.fillStyle=C.mute;x.fillText(F.vnd(cum),W-P-24,y);x.textAlign='left';y+=step(e)}
   x.strokeStyle=C.line;x.lineWidth=1.5;x.beginPath();x.moveTo(P+24,y-30);x.lineTo(W-P-24,y-30);x.stroke();
   x.font=`700 30px ${FONT}`;x.fillStyle=C.teal;x.fillText('Tổng cộng',P+24,y+4);x.textAlign='right';x.fillText(F.vnd(cum)+' đ',W-P-24,y+4);x.textAlign='left';
   y+=82;
