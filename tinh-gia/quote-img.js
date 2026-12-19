@@ -12,7 +12,7 @@ async function render(u,p,rows,adv){
   const yrs={},ybk={};let tbg=0,bbg=0;const LN=rows.some(r=>r.bank);for(const r of rows){if(!r.amt||r.ded)continue;if(r.date){const k=r.date.getFullYear();yrs[k]=(yrs[k]||0)+r.amt;if(r.bank)ybk[k]=(ybk[k]||0)+r.amt}else{tbg+=r.amt;if(r.bank)bbg+=r.amt}}
   const yl=Object.keys(yrs).sort().map(k=>['Năm '+k,yrs[k],0,ybk[k]||0]);if(tbg)yl.push(['Khi bàn giao / cấp sổ',tbg,1,bbg]);
   const step=e=>LN?100:(e[2]?78:56), yh=yl.reduce((t,e)=>t+step(e),0);
-  const H=480+(AR?0:880)+0+150+ nL*52+6*52+40 + 90+shown.length*84+70 +(116+yh+56+62)+235;
+  const H=480+(AR?0:1220)+0+150+ nL*52+6*52+40 + 90+shown.length*84+70 +(116+yh+56+62)+235;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   x.fillStyle=C.bg;x.fillRect(0,0,W,H);
   // header
@@ -26,12 +26,14 @@ async function render(u,p,rows,adv){
   if(save>0){x.textAlign='right';x.fillStyle='#9fe3c4';x.font=`600 26px ${FONT}`;x.fillText('Tiết kiệm ≈ '+F.tr(save),W-P,312+T);x.textAlign='left'}
   let y=480;
   if(!AR){const VI={'Hồ nhạc nước':['lake-marina-bay','View hồ nhạc nước'],'Biển & bến du thuyền':['official_09_view_ben_du_thuyen','View vịnh và bến du thuyền']}[u.v]||['official_05_view_ban_cong_huong_vinh','Phối cảnh hướng hồ và vịnh'];
-   const KN=u.k==='Studio+'?'Studio':u.k,NT={'Studio':'studio-2','2PN':'2pn-1','3PN':'3pn-1'}[KN];
-   const [iv,ii]=await Promise.all([load('../img/tongquan/'+VI[0]+'.webp'),NT?load('../img/canmau/'+NT+'.webp'):null]);
-   const tag=(t,tx,ty)=>{x.font=`600 22px ${FONT}`;const w=x.measureText(t).width;x.fillStyle='rgba(18,59,59,.82)';x.beginPath();x.roundRect(tx,ty,w+28,40,20);x.fill();x.fillStyle='#fff';x.fillText(t,tx+14,ty+28)};
+   const KN=u.k==='Studio+'?'Studio':u.k,NT={'Studio':[['nt-studio-1','Ngủ, sinh hoạt, bếp'],['nt-studio-2','Giường và bàn ăn'],['studio-3','Phòng ngủ view vịnh'],['nt-studio-4','Phòng tắm']],'2PN':[['nt-2pn-01','Phòng khách view vịnh'],['nt-2pn-05','Phòng ngủ master'],['nt-2pn-02','Phòng khách và bếp'],['nt-2pn-08','Phòng ngủ 2 view vịnh']],'3PN':[['3pn-1','Phòng khách'],['3pn-2','Ban công view hồ và vịnh']]}[KN]||[];
+   const [iv,...ins]=await Promise.all([load('../img/tongquan/'+VI[0]+'.webp'),...NT.map(n=>load('../img/canmau/'+n[0]+'.webp'))]);
+   const tag=(t,tx,ty,fs)=>{fs=fs||22;x.font=`600 ${fs}px ${FONT}`;const w=x.measureText(t).width;const th=fs+18;x.fillStyle='rgba(18,59,59,.82)';x.beginPath();x.roundRect(tx,ty,w+2*fs*.6,th,th/2);x.fill();x.fillStyle='#fff';x.fillText(t,tx+fs*.6,ty+th*.68)};
    const pic=(im,bh,t)=>{const s=Math.max(IW/im.width,bh/im.height),dw=im.width*s,dh=im.height*s;x.save();x.beginPath();x.roundRect(P,y,IW,bh,22);x.clip();x.drawImage(im,P+(IW-dw)/2,y+(bh-dh)/2,dw,dh);x.restore();tag(t,P+16,y+bh-56);y+=bh+12};
-   if(iv)pic(iv,440,VI[1]);if(ii)pic(ii,330,'Nội thất căn mẫu '+KN);
-   if(iv||ii){x.fillStyle=C.mute;x.font=`400 22px ${FONT}`;x.fillText('Ảnh minh họa của CĐT: phối cảnh dự án và nội thất căn mẫu Prima Bay.',P,y+20);y+=44;}}
+   if(iv)pic(iv,440,VI[1]);
+   const gi=NT.map((n,i)=>[ins[i],n[1]]).filter(e=>e[0]);if(gi.length){const gw=(IW-12)/2,gh=320;gi.forEach(([im,t],i)=>{const gx=P+(i%2)*(gw+12),gy=y+Math.floor(i/2)*(gh+12),s=Math.max(gw/im.width,gh/im.height),dw=im.width*s,dh=im.height*s;x.save();x.beginPath();x.roundRect(gx,gy,gw,gh,18);x.clip();x.drawImage(im,gx+(gw-dw)/2,gy+(gh-dh)/2,dw,dh);x.restore();tag(t,gx+12,gy+gh-46,19)});y+=Math.ceil(gi.length/2)*(gh+12);
+    x.font=`700 24px ${FONT}`;x.fillStyle=C.ink;}
+   if(iv||gi.length){x.fillStyle=C.mute;x.font=`400 22px ${FONT}`;x.fillStyle=C.mute;x.font=`400 22px ${FONT}`;x.fillText('Ảnh minh họa của CĐT: phối cảnh dự án và nội thất căn mẫu '+KN+' Prima Bay.',P,y+20);y+=44;}}
   // location image
   if(false&&u.loc){const im=await load('../img/chican/'+u.loc[2]+'.webp');if(im){
     const bh=400,iw=im.width,ih=im.height;const s=Math.max(IW/iw,bh/ih);const dw=iw*s,dh=ih*s;
