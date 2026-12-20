@@ -58,7 +58,7 @@ def main(path,stamp=None):
                 continue
             p=r[8]
             if not p: continue
-            p=int(str(p).replace(',','').replace('.','').strip())
+            p=int(round(p)) if isinstance(p,(int,float)) else int(str(p).replace(',','').replace('.','').strip())
             a=num(r[6])
             if c in units:
                 if units[c]['p']!=p: pchg.append((c,units[c]['p'],p))
