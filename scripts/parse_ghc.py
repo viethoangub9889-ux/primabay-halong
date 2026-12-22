@@ -1,7 +1,13 @@
 import openpyxl,json,datetime,sys,re
 def num(v):
     if v is None: return None
-    if isinstance(v,datetime.datetime): return float(f"{v.day}.{v.month}")
+    if isinstance(v,datetime.datetime):
+        # Ô diện tích bị Excel hiểu là ngày. Năm 1899/1900 = số thật bị định dạng ngày (vd 30,79 hiện "30.1") -> lấy lại số gốc.
+        # Năm khác = gõ "31.01" bị đổi thành ngày 31/01 -> 31.01 (tháng 2 chữ số, trước đây ra nhầm 31.1).
+        if v.year<=1900:
+            from openpyxl.utils.datetime import to_excel
+            return round(float(to_excel(v)),2)
+        return float(f"{v.day}.{v.month:02d}")
     if isinstance(v,(int,float)): return float(v)
     s=str(v).strip().replace(' ','')
     if not s: return None
