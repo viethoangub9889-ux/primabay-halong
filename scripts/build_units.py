@@ -76,7 +76,8 @@ def main(path,stamp=None):
     ev+=[dict({'k':'them','c':c,'g':GIO,'d':today},**({'nl':1} if c in dict(thieu) else {})) for c in added]
     db['ev']=(db.get('ev',[])+ev)[-80:]
     db['dl']=dict(sorted({**db.get('dl',{}),**dl}.items()))
-    db['thieu']=[{'c':c,'ly_do':w} for c,w in thieu if c in units]
+    moi={c for c,_ in thieu}  # giữ căn thiếu chỉ căn từ lần trước (trước đây mỗi lần chạy bị xoá mất)
+    db['thieu']=[t for t in db.get('thieu',[]) if t['c'] in units and t['c'] not in moi and not units[t['c']].get('loc')]+[{'c':c,'ly_do':w} for c,w in thieu if c in units]
     db['soldLog']=sorted(set(db.get('soldLog',[])+sold))
     db['units']=sorted(units.values(),key=lambda u:u['c'])
     if stamp: db['updated']=stamp
