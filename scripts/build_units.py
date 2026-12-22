@@ -20,6 +20,8 @@ def chican(o,units):
     L=[u for u in units.values() if u is not o and axis(u['c'])==axis(o['c']) and u.get('loc')]
     if not L: return 'chưa có căn nào cùng trục '+axis(o['c'])+' để làm chỉ căn'
     o['v']=collections.Counter(u['v'] for u in L).most_common(1)[0][0]
+    v2=[u['v2'] for u in L if u.get('v2')]
+    if v2: o['v2']=collections.Counter(v2).most_common(1)[0][0]  # view phụ (vd trục 23 tòa M: hồ + biển, bến du thuyền, anh Hoàng 22/12)
     im=collections.Counter(u['loc'][2] for u in L).most_common(1)[0][0];L2=[u for u in L if u['loc'][2]==im]
     f=fi(o['f']);mf=sum(fi(u['f']) for u in L2)/len(L2)
     xy=[]

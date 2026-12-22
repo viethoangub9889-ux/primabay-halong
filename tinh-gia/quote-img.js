@@ -19,7 +19,7 @@ async function render(u,p,rows,adv){
   x.fillStyle=C.deep;x.fillRect(0,0,W,450);const T=120;
   x.fillStyle=C.goldl;x.font=`600 26px ${FONT}`;x.fillText(AR?'ARIA BAY':'PRIMA BAY · HALONG MARINA, BÃI CHÁY',P,74+T);
   x.fillStyle='#fff';x.font=`500 64px ${SERIF}`;x.fillText('Báo giá căn '+u.c,P,152+T);
-  x.fillStyle='#cfe0dc';x.font=`400 28px ${FONT}`;x.fillText(`${u.k} · Tòa ${u.t} · Tầng ${u.f} · ${u.a} m² thông thủy${u.v?' · View '+u.v:''}`,P,202+T);
+  x.fillStyle='#cfe0dc';x.font=`400 28px ${FONT}`;x.fillText(`${u.k} · Tòa ${u.t} · Tầng ${u.f} · ${u.a} m² thông thủy${u.v?' · View '+[u.v,u.v2].filter(Boolean).join(' + '):''}`,P,202+T);
   x.fillStyle=C.goldl;x.font=`600 26px ${FONT}`;x.fillText(p.m.name.toUpperCase()+(p.rf?' + GIỚI THIỆU 2%':''),P,262+T);
   x.fillStyle='#fff';x.font=`700 46px ${FONT}`;x.fillText(F.vnd(p.total)+' đ',P,312+T);
   const save=u.p+u.p/1.1*0.02-p.total;

@@ -15,7 +15,7 @@ async function render(u,v,adv){
   x.fillStyle=C.bg;x.fillRect(0,0,W,H);x.fillStyle=C.deep;x.fillRect(0,0,W,300);
   x.fillStyle=C.goldl;x.font=`600 26px ${FONT}`;x.fillText('PRIMA BAY · BÀI TOÁN CHO THUÊ',P,78);
   x.fillStyle='#fff';x.font=`500 66px ${SERIF}`;x.fillText('Căn '+u.c,P,165);
-  x.fillStyle='#cfe0dc';x.font=`400 28px ${FONT}`;x.fillText(`${u.k} · ${u.a} m² · Tòa ${u.t} · Tầng ${u.f}${u.v?' · View '+u.v:''}`,P,215);
+  x.fillStyle='#cfe0dc';x.font=`400 28px ${FONT}`;x.fillText(`${u.k} · ${u.a} m² · Tòa ${u.t} · Tầng ${u.f}${u.v?' · View '+[u.v,u.v2].filter(Boolean).join(' + '):''}`,P,215);
   x.fillStyle=C.goldl;x.font=`600 30px ${FONT}`;x.fillText('Giá niêm yết (gồm VAT): '+vnd(u.p),P,262);
   let y=340;
   x.fillStyle=C.ink;x.font=`700 30px ${FONT}`;x.fillText('Giả định',P,y);y+=18;
