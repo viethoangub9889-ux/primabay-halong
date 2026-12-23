@@ -7,9 +7,14 @@ sys.path.insert(0,os.path.dirname(__file__))
 from parse_ghc import num
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA=os.path.join(ROOT,'data','units.json')
-def kind(k,a):
+# Studio+ = căn tô màu cam trên mặt bằng CĐT (anh Hoàng 23/12/2026): trục P2-10, M1-21, M2-27.
+# Trục P1-19 (41-42 m², tô hồng) là Studio dù trên 38 m². Không còn xếp Studio+ theo diện tích.
+STUDIO_PLUS={'P2-10','M1-21','M2-27'}
+def kind(k,a,c=None):
     k=k.strip()
-    return 'Studio+' if k=='Studio' and a and a>=38 else k
+    if k!='Studio': return k
+    if c is None: return 'Studio+' if a and a>=38 else k
+    return 'Studio+' if re.sub(r'-\w+-','-',c,count=1) in STUDIO_PLUS else k
 GIO='Giỏ hàng chung (GHC)'
 def axis(c): return re.sub(r'-\w+-','-',c,count=1)
 def fi(f): return 13.0 if f=='12A' else float(f)
@@ -65,7 +70,7 @@ def main(path,stamp=None):
             if c in units:
                 if units[c]['p']!=p: pchg.append((c,units[c]['p'],p))
             elif c not in db.get('soldLog',[]):
-                units[c]={'c':c,'t':c[0],'f':c.split('-')[1],'k':kind(str(r[5]),a),'a':a,'p':p,'v':''}
+                units[c]={'c':c,'t':c[0],'f':c.split('-')[1],'k':kind(str(r[5]),a,c),'a':a,'p':p,'v':''}
                 added.append(c)
     for c in added:
         why=chican(units[c],units)
