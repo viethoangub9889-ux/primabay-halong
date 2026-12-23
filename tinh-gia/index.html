@@ -62,6 +62,15 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bo
 .more{margin:14px auto 0;display:block}
 [hidden]{display:none!important}
 .chip.zero{opacity:.45}
+#fWrap{margin-top:12px;display:grid;gap:8px}
+#fWrap .frow{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:6px}
+#fWrap .flab{font-size:12px;font-weight:600;color:var(--mute)}
+#fWrap .fchips{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0;min-width:0}
+#fWrap .fchips::-webkit-scrollbar{display:none}
+#fWrap .chip{flex:none;padding:4px 11px;min-height:30px;font-size:13px}
+#fWrap .chip .n{margin-left:5px;font-weight:400;opacity:.7}
+#fWrap .chip.zero:not([aria-pressed=true]){display:none}
+.fclr{justify-self:end;border:0;background:none;color:var(--teal);font-weight:600;font-size:13px;padding:2px 0;text-decoration:underline;cursor:pointer}
 .btn{border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
 .b-teal{background:var(--teal);color:#fff}.b-gold{background:var(--gold);color:#1a2b2a}.b-zalo{background:var(--zalo);color:#fff}.b-ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
 .unit-hd{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end;background:var(--deep);color:#fff;border-radius:16px;padding:16px 18px;margin-top:14px}
@@ -216,10 +225,11 @@ header .me button{border-color:var(--line);color:var(--teal);background:#fff}
       </div>
       <button type="button" class="ftog" id="ftog" aria-expanded="false"><span>Bộ lọc</span><span class="fsum" id="fsum"></span><span class="car">▾</span></button>
       <div id="fWrap" hidden>
-      <div class="row" style="margin-top:12px" id="fX" hidden></div>
-      <div class="row" style="margin-top:8px" id="fKind"></div>
-      <div class="row" style="margin-top:8px" id="fTower"></div>
-      <div class="row" style="margin-top:8px" id="fView"></div>
+      <div class="frow" hidden><span class="flab">Quỹ</span><div class="fchips" id="fX"></div></div>
+      <div class="frow"><span class="flab">Loại</span><div class="fchips" id="fKind"></div></div>
+      <div class="frow"><span class="flab">Tòa</span><div class="fchips" id="fTower"></div></div>
+      <div class="frow"><span class="flab">View</span><div class="fchips" id="fView"></div></div>
+      <button type="button" class="fclr" id="fClr" hidden>Xoá lọc</button>
       </div>
     </div>
     <div class="cheap" id="cheap"></div>
@@ -299,20 +309,22 @@ async function gate(){
 
 function kpis(){const s=U.filter(u=>u.k==='Studio');const min=k=>Math.min(...U.filter(u=>u.k===k).map(u=>u.p));
   $('#kpis').innerHTML=`<div><b>${U.length}</b><span>căn còn bán</span></div><div><b>${F.ty(min('Studio'))}</b><span>Studio rẻ nhất</span></div><div><b>${F.ty(min('2PN'))}</b><span>2PN rẻ nhất</span></div><div><b>${DB.updated.split('-').reverse().join('/')}</b><span>cập nhật bảng hàng</span></div>`}
-function chips(el,key,opts){el.innerHTML=opts.map(([v,l])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${st[key]===v}">${l}</button>`).join('');
+function chips(el,key,opts){el.innerHTML=opts.map(([v,l])=>{const m=l.match(/^(.*) · (\d+)$/);return `<button type="button" class="chip${m&&m[2]==='0'?' zero':''}" data-v="${v}" aria-pressed="${st[key]===v}">${m?m[1]+'<span class="n">'+m[2]+'</span>':l}</button>`}).join('');
   el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st[key]=b.dataset.v;st.n=60;filters();renderList()}}
 function cnt(o){return U.filter(u=>(!st.x||(st.x==='2'?u.y:u.x))&&(!o.k||u.k===o.k)&&(!o.t||u.t===o.t)&&(!o.v||hv(u,o.v))).length}
 function fsum(){const a=[st.x==='1'?'★ Độc quyền SRT':st.x==='2'?'◆ Độc quyền THT':'',st.k,st.t?'Tòa '+st.t:'',st.v].filter(Boolean);$('#fsum').textContent=a.length?a.join(' · '):'Tất cả căn';$('#ftog').classList.toggle('on',a.length>0)}
+$('#fClr').onclick=()=>{st.x=st.k=st.t=st.v='';st.n=60;filters();renderList()};
 $('#ftog').onclick=()=>{const w=$('#fWrap'),o=w.hidden;w.hidden=!o;$('#ftog').setAttribute('aria-expanded',o);try{localStorage.setItem('pb_fopen',o?'1':'')}catch(e){}};
 try{if(localStorage.getItem('pb_fopen')){$('#fWrap').hidden=false;$('#ftog').setAttribute('aria-expanded','true')}}catch(e){}
 function filters(){setTimeout(fsum,0);
-  if(U.some(u=>u.x||u.y)){$('#fX').hidden=false;const o=[['','Toàn bộ giỏ hàng']];const nx=U.filter(u=>u.x).length,ny=U.filter(u=>u.y).length;if(nx)o.push(['1','★ Độc quyền SRT · '+nx]);if(ny)o.push(['2','◆ Độc quyền THT · '+ny]);chips($('#fX'),'x',o)}
+  if(U.some(u=>u.x||u.y)){$('#fX').parentNode.hidden=false;const o=[['','Tất cả']];const nx=U.filter(u=>u.x).length,ny=U.filter(u=>u.y).length;if(nx)o.push(['1','★ Độc quyền SRT · '+nx]);if(ny)o.push(['2','◆ Độc quyền THT · '+ny]);chips($('#fX'),'x',o)}
   const c=(over)=>cnt(Object.assign({k:st.k,t:st.t,v:st.v},over));
-  chips($('#fKind'),'k',[['','Tất cả loại · '+c({k:''})],...KINDS.map(k=>[k,k+' · '+c({k})])]);
+  chips($('#fKind'),'k',[['','Tất cả · '+c({k:''})],...KINDS.map(k=>[k,k+' · '+c({k})])]);
   chips($('#fTower'),'t',[['','Cả 2 tòa · '+c({t:''})],...TOWERS.map(t=>[t,'Tòa '+t+' · '+c({t})])]);
-  const views=[...new Set(U.flatMap(u=>[u.v,u.v2]).filter(Boolean))];$('#fView').hidden=!views.length;
-  chips($('#fView'),'v',[['','Mọi view · '+c({v:''})],...views.map(v=>[v,v+' · '+c({v})])]);
-  document.querySelectorAll('.chip').forEach(b=>{if(/ · 0$/.test(b.textContent))b.classList.add('zero')});
+  const views=[...new Set(U.flatMap(u=>[u.v,u.v2]).filter(Boolean))];$('#fView').parentNode.hidden=!views.length;
+  chips($('#fView'),'v',[['','Tất cả · '+c({v:''})],...views.map(v=>[v,v+' · '+c({v})])]);
+  $('#fClr').hidden=!(st.x||st.k||st.t||st.v);
+  document.querySelectorAll('#fWrap .chip[aria-pressed=true]').forEach(b=>{const p=b.parentNode;if(p.scrollWidth>p.clientWidth)p.scrollLeft=Math.max(0,b.offsetLeft-p.offsetLeft-40)});
 }
 function filtered(){const q=st.q.toUpperCase().replace(/\s/g,'');
   let r=U.filter(u=>(!st.x||(st.x==='2'?u.y:u.x))&&(!st.k||u.k===st.k)&&(!st.t||u.t===st.t)&&(!st.v||hv(u,st.v))&&(!q||u.c.includes(q)));
