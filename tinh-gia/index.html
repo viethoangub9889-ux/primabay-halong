@@ -269,6 +269,7 @@ header .me button{border-color:var(--line);color:var(--teal);background:#fff}
 <script src="../tinh-gia/team.js?v=2"></script>
 <script src="../tinh-gia/quote-img.js?v=11"></script>
 <script src="../tinh-gia/rent-img.js?v=2"></script>
+<script src="../tinh-gia/poster.js?v=1"></script>
 <script>window.PB_PUSH={app:"pb-tinhgia",url:"https://script.google.com/macros/s/AKfycbyUvHfoxfqYKgcbd7tQQCwnM4SihYr7D1cgxve5rAUf4YZG8AK1Dz4foFCdz3z_RVTFkw/exec"}</script>
 <script>
 {
@@ -414,7 +415,8 @@ function calc(){
     <div class="warn">Số liệu tạm tính theo phiếu tính giá của CĐT${ARIA?' ('+AR.CSBH+')':''}, bảng hàng cập nhật ${DB.updated.split('-').reverse().join('/')}. Xác nhận căn còn hàng trước khi chốt.</div>
    </div>
   </div>
-  ${ARIA?'':`<div class="panel sec"><h3 style="font-size:16px">Vị trí căn</h3>${locHtml(u)}</div>
+  ${ARIA?'':`<div class="panel sec" id="poU" hidden></div>
+  <div class="panel sec"><h3 style="font-size:16px">Vị trí căn</h3>${locHtml(u)}</div>
   ${vidHtml(u)}
   <div class="panel sec" id="cmU"></div>
   <div class="panel inv sec" id="inv"></div>`}`;
@@ -423,7 +425,7 @@ function calc(){
   $('#img').onclick=async e=>{const b=e.currentTarget;const msg=qMsg(u,p);try{navigator.clipboard&&navigator.clipboard.writeText(msg).catch(()=>{})}catch(err){}b.disabled=true;b.textContent='Đang tạo ảnh…';try{await PB_IMG.save(u,p,rows,T[ME]||T.hoang,toast,msg)}finally{b.disabled=false;b.textContent='Lưu ảnh báo giá'}};
   $('#cp').onclick=()=>copy(summary(u,p,rows),'Đã chép tóm tắt, dán vào Zalo cho khách');
   if(!ARIA)$('#lk').onclick=()=>copy(qlink(u,p),'Đã chép link báo giá, gửi cho khách qua Zalo');
-  if(!ARIA){inv(u);cmUnit(u)}
+  if(!ARIA){inv(u);cmUnit(u);poUnit(u)}
 }
 const PLAN={M:'plan_M_typical',P:'plan_P_typical'};const PW={plan_M_typical:[1049,710],plan_P_typical:[1890,1230],plan_P_floor5:[1890,1230]};let PTAG={};fetch('../data/plan_tags.json?v=2').then(r=>r.json()).then(j=>{PTAG=j;if(cur&&document.querySelector('.loc'))try{openUnit(cur.c)}catch(e){}}).catch(()=>{});const tagOf=(u,plan)=>{const a=u.c.split('-');return (PTAG[plan]||{})[a[0]+'-'+a[2]]};
 // Hướng mũi tên: đi từ khoảng trống bên ngoài (đường, sân vườn), không đè lên căn. u: từ trên xuống, d: từ dưới lên, l: từ trái, r: từ phải.
@@ -471,6 +473,19 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ci]'
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   if(mode==='zalo'){window.open('https://chat.zalo.me/','_blank','noopener');toast('Đã lưu ảnh '+name+', kéo ảnh vào khung chat Zalo để gửi')}else toast('Đã lưu ảnh '+name)}
  catch(err){toast('Không tạo được ảnh, thử lại')}finally{b.disabled=false;b.textContent=old}});
+// Poster chỉ căn (anh Hoàng duyệt 25/12/2026): app tự vẽ khi bấm, giá theo bảng hàng đang mở. Tải: lưu ảnh vào máy. Chia sẻ: gửi Zalo, Messenger...
+const PO={};
+async function poUnit(u){const el=$('#poU');if(!el||!window.PB_POSTER)return;if(!(await PB_POSTER.has(u.c))){el.remove();return}if(!cur||cur.c!==u.c)return;
+ el.hidden=false;el.innerHTML=`<h3 style="font-size:16px">Poster chỉ căn</h3><div style="font-size:13px;color:var(--mute);margin-top:4px">Poster căn ${u.c}: mặt bằng CĐT, phối cảnh, bản đồ dự án và giá theo bảng hàng ${DB.updated.split('-').reverse().join('/')}.</div><div class="acts" style="margin-top:10px"><button type="button" class="btn b-gold" data-ic="dl" data-po="save">Tải poster</button><button type="button" class="btn b-zalo" data-ic="share" data-po="share">Chia sẻ</button></div><div id="poPrev" style="margin-top:10px"></div>`}
+async function poBlob(u){const key=u.c+'|'+DB.updated+'|'+u.p;if(PO[key])return PO[key];const cv=await PB_POSTER.draw(u,DB.updated);const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));if(!blob)throw new Error('blob');PO[key]={blob,file:new File([blob],'poster-'+u.c+'.jpg',{type:'image/jpeg'})};return PO[key]}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-po]');if(!b||!cur)return;const u=cur,mode=b.dataset.po,old=b.textContent,t0=Date.now();b.disabled=true;b.textContent='Đang vẽ poster…';
+ try{const {blob,file}=await poBlob(u);const pv=$('#poPrev');if(pv&&!pv.firstChild){const im=document.createElement('img');im.src=URL.createObjectURL(blob);im.alt='Poster căn '+u.c;im.style.cssText='width:100%;max-width:360px;border-radius:12px;display:block';pv.appendChild(im)}
+  const mob=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);const name='poster-'+u.c+'.jpg';
+  if(mob&&navigator.canShare&&navigator.canShare({files:[file]})){toast(mode==='share'?'Chọn Zalo trong bảng chia sẻ để gửi khách':'Chọn "Lưu hình ảnh" để lưu poster vào máy');
+   try{await navigator.share({files:[file],title:'Poster căn '+u.c+' Prima Bay'})}catch(err){if(err&&err.name==='NotAllowedError')toast('Poster đã sẵn sàng, anh/chị bấm lại nút lần nữa')}return}
+  if(mode==='share'&&navigator.clipboard&&window.ClipboardItem){try{const cv=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);const png=await new Promise(r=>c.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);toast('Đã chép poster, dán (Ctrl+V) vào Zalo hoặc Messenger để gửi khách');return}catch(err){}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Đã lưu '+name)}
+ catch(err){toast('Chưa vẽ được poster, kiểm tra mạng rồi thử lại')}finally{b.disabled=false;b.textContent=old;window.PO_MS=Date.now()-t0}});
 function qMsg(u,p){const n=p.m.name;return `Em gửi anh/chị tính giá căn ${u.c} khi mình sử dụng phương án ${n.charAt(0).toLowerCase()+n.slice(1)}${isLoan(p.m)?" "+LOAN+"%":""} ạ`}
 function vidHtml(u){const k=vidKey(u.k);if(!k)return '';const v=VIDS[k];
  return `<div class="panel sec"><h3 style="font-size:16px">Video căn hộ mẫu ${v[0]}</h3><div class="vid"><video src="${v[1]}" poster="${v[2]}" controls playsinline preload="none"></video>
