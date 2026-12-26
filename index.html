@@ -526,7 +526,7 @@ if(!red)document.querySelectorAll('.stats b').forEach(b=>{const n=+b.dataset.n,d
 <script>{const T="Prima Bay Hạ Long",X="Prima Bay Hạ Long: tháp đôi P & M 30 tầng ở cửa ngõ Bán đảo 1 Halong Marina, kế bên hồ nhạc nước Halo Bay Show. Xem tổng quan, loại căn, 360° và bảng tính giá:";const toast=m=>{let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";document.body.appendChild(t)}t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2600)};document.querySelectorAll(".js-share").forEach(b=>b.addEventListener("click",async()=>{const u=location.origin+location.pathname+location.search;if(navigator.share){try{await navigator.share({title:T,text:X,url:u});return}catch(e){if(e.name==="AbortError")return}}try{await navigator.clipboard.writeText(X+" "+u);toast("Đã sao chép link dự án, dán vào Zalo để gửi khách")}catch(e){prompt("Sao chép link này:",u)}}))}</script>
 <button type="button" id="xmMusic" aria-label="Bật nhạc nền">♪<span>Bật nhạc Giáng sinh</span></button>
 <script>{const q=new URLSearchParams(location.search).get("theme"),d=new Date(),m=d.getMonth()+1;
-const on=q==="xmas"||(q!=="off"&&m===12);
+const on=q==="xmas";
 if(on){document.documentElement.classList.add("xmas");
  const btn=document.getElementById("xmMusic");let au=null;
  btn.onclick=()=>{if(!au){au=new Audio("video/xmas.m4a?v=2");au.loop=true;au.volume=.35}
