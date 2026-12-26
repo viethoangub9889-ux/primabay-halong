@@ -23,7 +23,7 @@ function sharpen(c,X,Y,w,h,amt){ // làm nét nhẹ như bản Python (unsharp 3
   x.putImageData(d,X,Y)}catch(e){}}
 function price(list,mid){const ck={'95':.16,td:.05,nh:0}[mid];const pre=list/1.1,eb=Math.round(pre*.01),c=ck?Math.round((pre-eb)*ck):0;const net=mid==='nh'?pre-eb:Math.round(pre-(eb+c));return net*1.1}
 const ty=v=>(v/1e9).toFixed(3).replace('.',',')+' Tỷ';
-async function load(){if(J)return J;if(!JP)JP=E.json(BASE+'data/poster.json?v=1').then(j=>J=j).catch(e=>{JP=null;throw e});return JP}
+async function load(){if(J)return J;if(!JP)JP=E.json(BASE+'data/poster.json?v=2').then(j=>J=j).catch(e=>{JP=null;throw e});return JP}
 async function has(c){try{const j=await load();return !!j.units[c]}catch(e){return false}}
 function drawOps(x,ops,u,k){for(const o of ops){const t=o[0];
  if(t==='poly'){path(x,o[1],1);x.fillStyle=rgba(o[2]);x.fill()}
@@ -31,7 +31,7 @@ function drawOps(x,ops,u,k){for(const o of ops){const t=o[0];
  else if(t==='pline'){path(x,o[1],1);x.strokeStyle=rgba(o[2]);x.lineWidth=o[3];x.lineJoin='round';x.stroke()}
  else if(t==='rect'){const b=o[1],w=o[3];x.strokeStyle=rgba(o[2]);x.lineWidth=w;x.lineJoin='miter';x.strokeRect(b[0]+w/2,b[1]+w/2,b[2]-b[0]+1-w,b[3]-b[1]+1-w)}
  else if(t==='dot'){const X=o[1],Y=o[2],r=o[3];x.fillStyle='rgba(226,32,26,'+(90/255)+')';x.beginPath();x.arc(X,Y,r+8,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(X,Y,r,0,7);x.fill();x.fillStyle='rgb(226,32,26)';x.beginPath();x.arc(X,Y,r-5,0,7);x.fill()}
- else if(t==='label'){const lx=o[1],ly=o[2],tw=o[3];rr(x,lx+1,ly+1,tw+26,42,9);x.fillStyle='rgba(18,70,72,'+(235/255)+')';x.fill();x.strokeStyle='rgba(255,255,255,'+(230/255)+')';x.lineWidth=2;x.stroke();txt(x,'CĂN '+u.c+' · TẦNG '+u.f.replace(/^0+/,''),lx+14,ly+7,26,800,'#fff')}
+ else if(t==='label'){const lx=o[1],ly=o[2],tw=o[3];rr(x,lx+1,ly+1,tw+26,42,9);x.fillStyle='rgba(18,70,72,'+(235/255)+')';x.fill();x.strokeStyle='rgba(255,255,255,'+(230/255)+')';x.lineWidth=2;x.stroke();txt(x,'CĂN '+u.c+' · TẦNG '+u.f.replace(/^0+/,'')+(o[4]?' · '+o[4]:''),lx+14,ly+7,26,800,'#fff')}
  else if(t==='fill'){redFill(x,o[1])}
  else if(t==='tag'){tag(x,u,o[1],o[2],o[3],o[4],o[5])}}}
 function redFill(x,poly){const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);const X=Math.max(0,Math.floor(Math.min(...xs))-2),Y=Math.max(0,Math.floor(Math.min(...ys))-2);
@@ -51,12 +51,12 @@ function cover(x,im,b,fx,fy){const w=b[2]-b[0],h=b[3]-b[1],iw=im.naturalWidth||i
 function clipR(x,b,r,fn){x.save();rr(x,b[0],b[1],b[2]-b[0],b[3]-b[1],r);x.clip();fn();x.restore()}
 async function draw(u,updated){const j=await load();const P=j.units[u.c];if(!P)throw new Error('no poster');const m=j.meta,L=m.lay[u.t];
  if(!fontsP)fontsP=E.fonts().catch(()=>{});const plan=P.pk.split('|')[0],pi=m.plans_img[plan];
- const srcs=[BASE+'img/poster/bg-'+u.t.toLowerCase()+'.webp',BASE+'img/'+pi[0],BASE+'img/'+P.pe[0],BASE+'img/'+P.ph[0][0],BASE+'img/'+P.ph[1][0],BASE+'img/poster/aerial-labels.png',BASE+'img/poster/code-glyphs.png'];
+ const sc=P.sc||'ho';const srcs=[BASE+'img/poster/bg-'+u.t.toLowerCase()+(sc==='ho'?'':'-hqv')+'.webp?v=2',BASE+'img/'+pi[0],BASE+'img/'+P.pe[0],BASE+'img/'+P.ph[0][0],BASE+'img/'+P.ph[1][0],BASE+'img/poster/aerial-labels'+(sc==='ho'?'':'-'+sc)+'.png?v=2',BASE+'img/poster/code-glyphs.png'];
  const [bg,pl,pe,p0,p1,al,gl]=await Promise.all(srcs.map(E.img).concat([fontsP]));
  const c=E.canvas(m.W,m.H),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bg,0,0,m.W,m.H);
  // bản đồ to: mũi tên + chấm + nhãn, mờ dần ở mép trên như ảnh nền, nằm dưới khung giá
- {const a=E.canvas(m.W,m.ah),ax=a.getContext('2d');drawOps(ax,P.ae,u);ax.drawImage(al,0,0);ax.globalCompositeOperation='destination-in';const g=ax.createLinearGradient(0,0,0,260);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,1)');ax.fillStyle=g;ax.fillRect(0,0,m.W,m.ah);
-  x.save();x.beginPath();x.rect(0,0,m.W,m.H);const b=L.info;rr(x,b[0],b[1],b[2]-b[0],b[3]-b[1],22,1);x.clip('evenodd');x.drawImage(a,0,m.ay0);x.restore()}
+ {const ag=(m.aer&&m.aer[sc])||[m.ay0,m.ah];const a=E.canvas(m.W,ag[1]),ax=a.getContext('2d');drawOps(ax,P.ae,u);ax.drawImage(al,0,0);ax.globalCompositeOperation='destination-in';const g=ax.createLinearGradient(0,0,0,260);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,1)');ax.fillStyle=g;ax.fillRect(0,0,m.W,ag[1]);
+  x.save();x.beginPath();x.rect(0,0,m.W,m.H);const b=L.info;rr(x,b[0],b[1],b[2]-b[0],b[3]-b[1],22,1);x.clip('evenodd');x.drawImage(a,0,ag[0]);x.restore()}
  {const g=x.createLinearGradient(0,m.H-140,0,m.H);g.addColorStop(0,'rgba(4,20,24,0)');g.addColorStop(1,'rgba(4,20,24,'+(170/255)+')');x.fillStyle=g;x.fillRect(0,m.H-140,m.W,140);
   txt(x,'Phối cảnh, mặt bằng và ảnh nội thất mang tính minh họa theo tài liệu chủ đầu tư.',48,m.H-44,22,400,'rgba(255,255,255,'+(220/255)+')')}
  // mặt bằng CĐT, tô đỏ đúng căn
